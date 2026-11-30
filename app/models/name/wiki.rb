@@ -1,12 +1,14 @@
 module Name::Wiki
-  def name_wiki(opts = {})
-    y = base_name
-    if opts[:link] && opts[:eol] && validated? && rank == 'genus'
+  def name_wiki(link: false, wiki: :pedia, eol: false, no_candidatus: false)
+    wiki = wiki.to_sym
+    y = link && wiki == :species ? wikispecies_disambiguation : base_name
+
+    if link && eol && validated? && rank == 'genus'
       return "{{gbr|#{y}}}"
     end
 
-    y = "[[#{y}]]" if opts[:link]
-    y = "''Candidatus'' #{y}" if !opts[:no_candidatus] && candidatus?
+    y = "[[#{y}]]" if link
+    y = "''Candidatus'' #{y}" if !no_candidatus && candidatus?
 
     if validated?
       y = "''#{y}''"
@@ -16,7 +18,8 @@ module Name::Wiki
     else
       y = "\"#{y}\""
     end
-    opts[:eol] ? "#{y} <br/>" : y
+
+    eol ? "#{y} <br/>" : y
   end
 
   def formal_wiki
@@ -52,6 +55,13 @@ module Name::Wiki
 
   def wikispecies_url_name
     wikispecies_title.tr(' ', '_')
+  end
+
+  def wikispecies_disambiguation
+    y = wikispecies_title
+    return y if y == base_name
+
+    y + '|' + base_name
   end
 
   def edit_wikispecies_page_link

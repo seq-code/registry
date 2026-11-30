@@ -1,12 +1,15 @@
 =={{int:Taxonavigation}}==
 <% if @name.inferred_rank == 'subspecies' %>
 {{<%= @name.genus&.wikispecies_title %>}}
-Species: <%= @name.parent&.name_wiki(no_candidatus: true, link: true)
-         %> &lt;br/&gt;
-Subspecies: <%= @name.name_wiki %>
+Species: <%=
+  @name.parent&.name_wiki(no_candidatus: true, link: true, wiki: :species)
+%> &lt;br/&gt;
+Subspecies: <%= @name.name_wiki(wiki: :species) %>
 <% elsif @name.inferred_rank == 'species' %>
 {{<%= @name.genus&.wikispecies_title %>}}
-Species: <%= @name.name_wiki(no_candidatus: true, link: true) %>
+Species: <%=
+  @name.name_wiki(no_candidatus: true, link: true, wiki: :species)
+%>
 <% else %>
 {{<%= @name.wikispecies_title %>}}
 <% end %>
@@ -19,8 +22,7 @@ Species: <%= @name.name_wiki(no_candidatus: true, link: true) %>
   last = @name.valid_children.count == k + 1 ? 'last' : ''
   # See
   # - https://species.wikimedia.org/wiki/Template:Subspbacteria/doc
-  disamb  = name.wikispecies_title
-  disamb += '|' + name.base_name if disamb != name.base_name
+  disamb    = name.wikispecies_disambiguation
   wiki_link =
     case name.inferred_rank
     when 'subspecies'
