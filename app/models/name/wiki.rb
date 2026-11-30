@@ -140,7 +140,7 @@ module Name::Wiki
       end
 
       if parent && parent.validated? && parent != self
-        i = parent.wiki_url_name
+        i = parent.wikispecies_url_name
         unless xml.xpath("//a[@href='/wiki/#{i}']").any? ||
             xml.xpath("//a[starts-with(@href,'/w/index.php?title=#{i}&')]").any?
           issues << "parent not linked: #{parent.name}"
@@ -148,7 +148,7 @@ module Name::Wiki
       end
 
       valid_children.each do |child|
-        i = child.wiki_url_name
+        i = child.wikispecies_url_name
         unless xml.xpath("//a[@href='/wiki/#{i}']").any? ||
             xml.xpath("//a[starts-with(@href,'/w/index.php?title=#{i}&')]").any?
           issues <<
