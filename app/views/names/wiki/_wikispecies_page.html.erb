@@ -1,14 +1,14 @@
 =={{int:Taxonavigation}}==
 <% if @name.inferred_rank == 'subspecies' %>
-{{<%= @name.genus&.base_name %>}}
+{{<%= @name.genus&.wikispecies_title %>}}
 Species: <%= @name.parent&.name_wiki(no_candidatus: true, link: true)
          %> &lt;br/&gt;
 Subspecies: <%= @name.name_wiki %>
 <% elsif @name.inferred_rank == 'species' %>
-{{<%= @name.genus&.base_name %>}}
+{{<%= @name.genus&.wikispecies_title %>}}
 Species: <%= @name.name_wiki(no_candidatus: true, link: true) %>
 <% else %>
-{{<%= @name.base_name %>}}
+{{<%= @name.wikispecies_title %>}}
 <% end %>
 <% unless @name.valid_children.empty? %>
 <%= Name.rank_variant(
@@ -17,38 +17,44 @@ Species: <%= @name.name_wiki(no_candidatus: true, link: true) %>
 <% @name.valid_children.each_with_index do |name, k| %>
 <%
   last = @name.valid_children.count == k + 1 ? 'last' : ''
+  # See
+  # - https://species.wikimedia.org/wiki/Template:Subspbacteria/doc
+  disamb  = name.wikispecies_title
+  disamb += '|' + name.base_name if disamb != name.base_name
   wiki_link =
     case name.inferred_rank
     when 'subspecies'
-      fmt = (@name.genus&.base_name || '').split(//, 2).join('|')
+      # Subspecies don't support disambiguation
+      fmt  = (@name.genus&.base_name || '').split(//, 2).join('|')
       fmt += '|' + (name.parent&.last_epithet || '')
       fmt += '|' + (name.last_epithet || '')
       '{{subspbacteria' + last + '|' + fmt + '}}'
     when 'species'
-      fmt = (name.genus&.base_name || '').split(//, 2).join('|')
+      # Species don't support disambiguation
+      fmt  = (name.genus&.base_name || '').split(//, 2).join('|')
       fmt += '|' + (name.last_epithet || '')
       if name.is_type_species?
         fmt += '|T' + (name.seqcode_track? ? 's' : '')
       end
       '{{sp' + last + '|' + fmt + '}}'
     when 'genus'
-      '{{g' + last + '|' + name.base_name + '}}'
+      '{{g' + last + '|' + disamb + '}}'
     # See https://species.wikimedia.org/wiki/Wikispecies:Templates
     # Sections
     # - Taxon formatting templates
     # - Taxa formatting: General rules
     # 
     # when 'family'
-    #   '{{fam' + last + '|' + name.base_name + '}}'
+    #   '{{fam' + last + '|' + disamb + '}}'
     # when 'order'
-    #   '{{ordo' + last + '|' + name.base_name + '}}'
+    #   '{{ordo' + last + '|' + disamb + '}}'
     # when 'class'
-    #   '{{class' + last + '|' + name.base_name + '}}'
+    #   '{{class' + last + '|' + disamb + '}}'
     when 'phylum'
-      '{{phyl' + last + '|' + name.base_name + '}}'
+      '{{phyl' + last + '|' + disamb + '}}'
     else
-      fmt = '[[' + name.base_name + ']]'
-      fmt = "''#{fmt}''" if name.validated?
+      fmt  = '[[' + disamb + ']]'
+      fmt  = "''#{fmt}''" if name.validated?
       fmt += '&nbsp;- ' unless last.present?
       fmt
     end

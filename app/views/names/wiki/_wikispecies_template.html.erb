@@ -3,14 +3,14 @@
 <%   when 'species', 'subspecies' %>
 <%    # Lower ranks don't get their own template! %>
 <%   when 'family' %>
-{{Taxonav|<%= @name.parent&.base_name %>}}
+{{Taxonav|<%= @name.parent&.wikispecies_title %>}}
 <%   else %>
-{{<%= @name.parent&.base_name %>}}
+{{<%= @name.parent&.wikispecies_title %>}}
 <%   end %>
 <% elsif @name.incertae_sedis? %>
 <%   @name.lineage.each do |ancestor| %>
 <%     if ancestor.inferred_rank == 'domain' %>
-{{<%= ancestor.base_name %>}}
+{{<%= ancestor.wikispecies_title %>}}
 <%     else %>
 <%= Name.rank_variant(ancestor.inferred_rank, latin: true, title: true) %>:
 <%= ancestor.name_wiki(link: true) %>

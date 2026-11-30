@@ -46,8 +46,12 @@ module Name::Wiki
     base_name.tr(' ', '_')
   end
 
+  def wikispecies_title
+    wikispecies_entry.present? ? wikispecies_entry : base_name
+  end
+
   def wikispecies_url_name
-    wikispecies_entry.present? ? wikispecies_entry.tr(' ', '_') : wiki_url_name
+    wikispecies_title.tr(' ', '_')
   end
 
   def edit_wikispecies_page_link
