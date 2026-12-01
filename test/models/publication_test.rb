@@ -22,6 +22,29 @@ class PublicationTest < ActiveSupport::TestCase
     assert_includes p.errors[:pub_type], "can't be blank"
   end
 
+  test 'squishes whitespace and line breaks in journal names' do
+    p = Publication.new(
+      title: 'A Paper', journal_date: Date.new(2020, 1, 1),
+      pub_type: 'journal-article',
+      journal: " Journal of Agricultural\nand  Food Chemistry\n"
+    )
+    assert p.valid?
+    assert_equal 'Journal of Agricultural and Food Chemistry', p.journal
+  end
+
+  test 'squished journal names can be routed' do
+    p = Publication.new(
+      title: 'A Paper', journal_date: Date.new(2020, 1, 1),
+      pub_type: 'journal-article',
+      journal: "Journal of Agricultural\nand Food Chemistry"
+    )
+    p.valid?
+    assert_equal(
+      '/journals/Journal%20of%20Agricultural%20and%20Food%20Chemistry',
+      Rails.application.routes.url_helpers.journal_path(p.journal)
+    )
+  end
+
   test 'allows multiple publications without a doi' do
     a = Publication.new(
       title: 'A Paper', journal_date: Date.new(2020, 1, 1),

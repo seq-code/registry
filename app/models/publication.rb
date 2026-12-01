@@ -8,6 +8,13 @@ class Publication < ApplicationRecord
   # blank input before it ever reaches a validation or a save.
   before_validation { self.doi = nil if doi.blank? }
 
+  # Crossref occasionally returns container titles with embedded line breaks
+  # (e.g. "Journal of Agricultural\nand Food Chemistry"). Those break the
+  # journal route (its :journal constraint doesn't match newlines) wherever
+  # journal_path is generated, and would split one journal into two
+  # distinct entries, so collapse all whitespace runs to a single space.
+  before_validation { self.journal = journal.squish if journal }
+
   validates(:title, presence: true)
   validates(:journal_date, presence: true)
   validates(:pub_type, presence: true)
