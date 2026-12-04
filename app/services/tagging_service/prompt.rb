@@ -153,6 +153,10 @@ class TaggingService
             (element, ion, compound, functional group, chemical mixture such
             as oil or salt, or a particle such as the electron). Decide by
             what the root names, not by what it says about the organism.
+            This includes substances implied by a process word rather than
+            named as a separate root (e.g. denitrificans, "denitrifying":
+            nitrate; nitroreducens) and air or oxygen in words about living
+            with or without it (e.g. aerobius, anaerobius, aerophilum).
           - `phenonym`: the name describes a phenotypic or physiological
             property of the organism itself, including metabolism (substrates
             used or degraded, compounds produced, or processes such as
