@@ -637,4 +637,27 @@ class TaggingServiceTest < ActiveSupport::TestCase
       assert_empty(proposals_with(name: name).select { |p| p['slug'] == 'vernacular' }, text)
     end
   end
+
+  test 'propose adds arbitrary when the etymology states it' do
+    create_formation_tags
+    name = names(:bacillus)
+    ['arbitrary name, courageous traveler', 'an arbitrarily formed name',
+     'arbitrarily formed', 'a name formed arbitrarily',
+     'an arbitrary combination of letters', 'Arbitrarily coined'].each do |text|
+      name.etymology_xx_description = text
+      arb = proposals_with(name: name).find { |p| p['slug'] == 'arbitrary' }
+
+      assert_equal(%w[high stated\ in\ etymology],
+                   arb&.values_at('confidence', 'basis'), text)
+    end
+  end
+
+  test 'propose adds no arbitrary for other mentions' do
+    create_formation_tags
+    name = names(:bacillus)
+    ['a small rod', 'arbitrary units of size'].each do |text|
+      name.etymology_xx_description = text
+      assert_nil(proposals_with(name: name).find { |p| p['slug'] == 'arbitrary' }, text)
+    end
+  end
 end

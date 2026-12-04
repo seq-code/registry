@@ -15,6 +15,7 @@ class TaggingService
     proposals = cap_unstated_formation(name, proposals)
     proposals = drop_foreign_bases(name, proposals)
     proposals = assign_vernacular(name, proposals)
+    proposals = assign_arbitrary(name, proposals)
     Tag.expand(assign_classical(name, assign_gender(name, proposals)))
   end
 
@@ -108,6 +109,25 @@ class TaggingService
 
   def self.fold_text(text)
     I18n.transliterate(text.to_s, replacement: '').downcase
+  end
+
+  # Statements that a name was formed arbitrarily, e.g. "arbitrary name",
+  # "an arbitrarily formed name", "name formed arbitrarily", "arbitrarily
+  # coined", "an arbitrary combination of letters"
+  ARBITRARY_STATEMENT = /
+    \barbitrar(?:y|ily)\s+(?:(?:formed|coined|constructed|chosen)\s+)?
+      (?:name|word|epithet|combination|formed|coined|constructed|chosen)\b
+    | \b(?:formed|coined|constructed|chosen)\s+arbitrarily\b
+  /ix
+
+  # Propose `arbitrary` at high confidence when the etymology states that
+  # the name was formed arbitrarily: models often give only `formed` (e.g.
+  # audaxviator, "arbitrary name, courageous traveler")
+  def self.assign_arbitrary(name, proposals)
+    return proposals unless name.full_etymology(false).to_s.match?(ARBITRARY_STATEMENT)
+
+    proposals.reject { |p| p['slug'] == 'arbitrary' } +
+      declared_proposal('arbitrary', 'stated in etymology')
   end
 
   # Languages named in etymologies that are not vernacular: classical
