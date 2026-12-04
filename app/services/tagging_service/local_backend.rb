@@ -148,17 +148,24 @@ class TaggingService::LocalBackend
       { role: 'assistant', content: JSON.generate('tags' => proposals) },
       { role: 'user', content: question }
     ]
-    response = call_api(turn)
+    response = call_api(turn, follow_up_max_tokens)
     TaggingService.record_usage(usage(response))
     parse_response(response)
   end
 
-  def call_api(messages)
+  # Output limit for follow-up passes (default 512): their answers are
+  # short lists, and a model looping until max_tokens wastes minutes
+  def follow_up_max_tokens
+    limit = number_setting(:local_follow_up_max_tokens, 512, :positive_integer)
+    [limit, max_tokens].min
+  end
+
+  def call_api(messages, limit = max_tokens)
     req = Net::HTTP::Post.new(endpoint('/v1/chat/completions'))
     req['Content-Type'] = 'application/json'
     req.body = JSON.generate(
       messages: messages,
-      max_tokens: max_tokens,
+      max_tokens: limit,
       temperature: temperature,
       response_format: {
         type: 'json_schema',

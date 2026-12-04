@@ -427,4 +427,16 @@ class TaggingService::LocalBackendTest < ActiveSupport::TestCase
     assert_equal(2, requests.size)
     assert_equal(%w[geographic], result.map { |p| p['slug'] })
   end
+
+  test 'follow-up passes use a smaller output limit' do
+    name = names(:bacillus)
+    name.etymology_xx_description = 'a small rod'
+    _, requests = propose_with_passes(
+      [chat_body({ 'tags' => [tag('geographic')] }), chat_body({ 'tags' => [] })],
+      name, [:local_review_pass]
+    )
+
+    limits = requests.map { |r| JSON.parse(r.body)['max_tokens'] }
+    assert_equal([1024, 512], limits)
+  end
 end
