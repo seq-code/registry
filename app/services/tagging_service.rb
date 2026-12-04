@@ -14,6 +14,7 @@ class TaggingService
     proposals = drop_excluded_bases(backend.new.propose(name))
     proposals = cap_unstated_formation(name, proposals)
     proposals = drop_foreign_bases(name, proposals)
+    proposals = assign_vernacular(name, proposals)
     Tag.expand(assign_classical(name, assign_gender(name, proposals)))
   end
 
@@ -107,6 +108,28 @@ class TaggingService
 
   def self.fold_text(text)
     I18n.transliterate(text.to_s, replacement: '').downcase
+  end
+
+  # Languages named in etymologies that are not vernacular: classical
+  # and other dormant languages (see the `classical` and `vernacular` tags)
+  DORMANT_LANGUAGES = %w[
+    Latin Greek Akkadian Sanskrit Sumerian Hittite Egyptian Coptic
+    Aramaic Avestan Gothic Phoenician
+  ].freeze
+
+  # Propose `vernacular` (medium confidence) when the etymology names a word
+  # "in the <Language> language" (e.g. "buru, meaning kangaroo in the
+  # Dharawal language"), unless the language is dormant or the model
+  # already proposed it. Models often miss these despite the prompt notes
+  def self.assign_vernacular(name, proposals)
+    return proposals if proposals.any? { |p| p['slug'] == 'vernacular' }
+
+    language = name.full_etymology(false).to_s[
+      /\b(?:in|from)\s+(?:the\s+)?([[:upper:]][[:alpha:]'-]+)\s+language\b/, 1
+    ]
+    return proposals if language.nil? || DORMANT_LANGUAGES.include?(language)
+
+    proposals + declared_proposal('vernacular', "#{language} language", 'medium')
   end
 
   def self.drop_excluded_bases(proposals)

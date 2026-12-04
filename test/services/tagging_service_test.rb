@@ -619,4 +619,22 @@ class TaggingServiceTest < ActiveSupport::TestCase
                             name: aerobius)
     assert_includes(gender.map { |p| p['slug'] }, 'feminine')
   end
+
+  test 'propose adds vernacular for a word in a named living language' do
+    Tag.create!(name: 'vernacular', slug: 'vernacular', color: '#000000')
+    name = names(:bacillus)
+    name.etymology_xx_description = 'from buru, meaning kangaroo in the Dharawal language'
+    vern = proposals_with(name: name).find { |p| p['slug'] == 'vernacular' }
+
+    assert_equal(['medium', 'Dharawal language'], vern&.values_at('confidence', 'basis'))
+  end
+
+  test 'propose adds no vernacular for dormant languages or other wording' do
+    Tag.create!(name: 'vernacular', slug: 'vernacular', color: '#000000')
+    name = names(:bacillus)
+    ['a word in the Akkadian language', 'pertaining to the Dharawal country'].each do |text|
+      name.etymology_xx_description = text
+      assert_empty(proposals_with(name: name).select { |p| p['slug'] == 'vernacular' }, text)
+    end
+  end
 end
