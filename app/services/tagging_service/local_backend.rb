@@ -38,9 +38,13 @@ class TaggingService::LocalBackend
     etym = etymology_text(name)
     raise TaggingService::Error, "No etymology for #{name.name}" if etym.blank?
 
-    response = call_api(build_messages(name, etym))
+    messages = build_messages(name, etym)
+    response = call_api(messages)
     TaggingService.record_usage(usage(response))
-    parse_response(response)
+    proposals = parse_response(response)
+    proposals = review_pass(messages, proposals) if setting(:local_review_pass)
+    proposals = gender_pass(name, messages, proposals) if setting(:local_gender_pass)
+    proposals
   end
 
   # Identifier of the model loaded by the server, or 'unknown' if the
@@ -67,6 +71,76 @@ class TaggingService::LocalBackend
       { role: 'system', content: system_prompt },
       { role: 'user', content: name_prompt(name, etym) }
     ]
+  end
+
+  # Experimental recall passes (off unless set in credentials). Each one
+  # continues the conversation of the first request, so the server reuses
+  # its cached prompt; their proposals are marked with 'pass'
+
+  REVIEW_QUESTION = <<~TEXT.freeze
+    Review your answer against the full list of tags and the rules. Which
+    further tags plausibly apply to this name that you did not propose?
+    Consider every tag, including umbrella tags, gender, and tags for
+    habitats, places, chemical substances, and languages. Return only the
+    additional tags (with confidence and basis), or an empty list if none.
+  TEXT
+
+  # Ask once for tags the first answer left out, and add them
+  def review_pass(messages, proposals)
+    extra = follow_up(messages, proposals, REVIEW_QUESTION)
+    known = proposals.map { |p| p['slug'] }
+    proposals + extra.reject { |p| known.include?(p['slug']) }
+                     .map { |p| p.merge('pass' => 'review') }
+  end
+
+  # For a name of a gendered rank that declares no gender itself and got no
+  # usable gender proposal, ask for the gender alone. For a genitive
+  # epithet, a gender taken from the genus is not usable (TaggingService
+  # drops it), so the question points to the noun in the genitive
+  def gender_pass(name, messages, proposals)
+    return proposals unless TaggingService::Helpers::GENDER_RANKS.include?(name.rank)
+    return proposals if TaggingService.declared_genders(name).any?
+
+    genitive = TaggingService.epithet_grammar?(name, /gen(\.|itive)/)
+    genus = TaggingService.genus_name(name).to_s
+    usable = proposals.select do |p|
+      Tag::GENDER_SLUGS.include?(p['slug']) &&
+        !(genitive && p['basis'].to_s.strip.casecmp?(genus))
+    end
+    return proposals if usable.any?
+
+    extra = follow_up(messages, proposals, gender_question(name, genitive))
+            .select { |p| Tag::GENDER_SLUGS.include?(p['slug']) }.first(1)
+    proposals + extra.map { |p| p.merge('pass' => 'gender') }
+  end
+
+  def gender_question(name, genitive)
+    epithet = name.name.split.last
+    rule =
+      if genitive
+        "The epithet #{epithet} is a noun in the genitive, so it takes the " \
+          'gender of that noun, never the gender of the genus. Identify the ' \
+          'nominative of the noun (from the etymology or the standard Latin ' \
+          'or Greek form) and give its gender, with basis "nominative, ' \
+          'genitive, gender" (e.g. "sedimen, -inis, n.").'
+      else
+        'Follow the gender rules for this kind of name.'
+      end
+    <<~TEXT
+      You proposed no usable gender tag for #{name.name}. #{rule}
+      Propose exactly one of: #{Tag::GENDER_SLUGS.join(', ')}, with its basis.
+      Use gender-uncertain only if the rules cannot resolve it.
+    TEXT
+  end
+
+  def follow_up(messages, proposals, question)
+    turn = messages + [
+      { role: 'assistant', content: JSON.generate('tags' => proposals) },
+      { role: 'user', content: question }
+    ]
+    response = call_api(turn)
+    TaggingService.record_usage(usage(response))
+    parse_response(response)
   end
 
   def call_api(messages)

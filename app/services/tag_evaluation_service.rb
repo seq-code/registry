@@ -19,7 +19,7 @@ class TagEvaluationService
   extend TaggingService::Helpers
 
   # Keys of each proposal kept in the results
-  PROPOSAL_KEYS = %w[slug confidence basis direct implied_by capped].freeze
+  PROPOSAL_KEYS = %w[slug confidence basis direct implied_by capped pass].freeze
 
   class << self
     def status_int(status)

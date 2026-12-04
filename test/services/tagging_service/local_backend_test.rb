@@ -322,4 +322,96 @@ class TaggingService::LocalBackendTest < ActiveSupport::TestCase
     _, requests = propose_with(chat_body({ 'tags' => [] }))
     assert_nil(requests.first['Authorization'])
   end
+
+  # Fake HTTP client answering successive requests with +bodies+ in order
+  def sequenced_http(bodies, requests)
+    queue = bodies.dup
+    Object.new.tap do |http|
+      http.define_singleton_method(:use_ssl=) { |_| }
+      http.define_singleton_method(:open_timeout=) { |_| }
+      http.define_singleton_method(:read_timeout=) { |_| }
+      http.define_singleton_method(:request) do |req|
+        requests << req
+        Net::HTTPOK.new('1.1', '200', '').tap do |res|
+          res.instance_variable_set(:@read, true)
+          res.instance_variable_set(:@body, JSON.generate(queue.shift))
+        end
+      end
+    end
+  end
+
+  def propose_with_passes(bodies, name, passes)
+    backend = TaggingService::LocalBackend.new
+    requests = []
+    result = nil
+    settings = ->(key) { passes.include?(key) || nil }
+    backend.stub(:setting, settings) do
+      Net::HTTP.stub(:new, sequenced_http(bodies, requests)) do
+        result = backend.propose(name)
+      end
+    end
+    [result, requests]
+  end
+
+  def tag(slug, confidence = 'high', basis = 'rod')
+    { 'slug' => slug, 'confidence' => confidence, 'basis' => basis }
+  end
+
+  test 'the review pass continues the conversation and adds new tags only' do
+    name = names(:bacillus)
+    name.etymology_xx_description = 'a small rod'
+    result, requests = propose_with_passes(
+      [chat_body({ 'tags' => [tag('geographic')] }),
+       chat_body({ 'tags' => [tag('geographic'), tag('toponym', 'low')] })],
+      name, [:local_review_pass]
+    )
+
+    assert_equal(2, requests.size)
+    roles = JSON.parse(requests.last.body)['messages'].map { |m| m['role'] }
+    assert_equal(%w[system user assistant user], roles)
+    assert_equal(%w[geographic toponym], result.map { |p| p['slug'] })
+    assert_equal('review', result.last['pass'])
+    assert_nil(result.first['pass'])
+  end
+
+  test 'the gender pass asks when the only gender comes from the genus' do
+    Tag.create!(name: 'neuter', slug: 'neuter', color: '#000000')
+    name = names(:escherichia_coli)
+    name.etymology_xx_grammar = 'gen. n.'
+    name.etymology_xx_description = 'of the colon'
+    result, requests = propose_with_passes(
+      [chat_body({ 'tags' => [tag('masculine', 'high', 'Escherichia')] }),
+       chat_body({ 'tags' => [tag('neuter', 'medium', 'colon, -i, n.')] })],
+      name, [:local_gender_pass]
+    )
+
+    assert_equal(2, requests.size)
+    question = JSON.parse(requests.last.body)['messages'].last['content']
+    assert_match(/genitive.*never the gender of the genus/m, question)
+    assert_equal(%w[masculine neuter], result.map { |p| p['slug'] })
+    assert_equal('gender', result.last['pass'])
+  end
+
+  test 'the gender pass is skipped when a usable gender was proposed' do
+    Tag.create!(name: 'neuter', slug: 'neuter', color: '#000000')
+    name = names(:escherichia_coli)
+    name.etymology_xx_grammar = 'gen. n.'
+    name.etymology_xx_description = 'of the colon'
+    _, requests = propose_with_passes(
+      [chat_body({ 'tags' => [tag('neuter', 'medium', 'colon, -i, n.')] })],
+      name, [:local_gender_pass]
+    )
+
+    assert_equal(1, requests.size)
+  end
+
+  test 'no passes run unless enabled' do
+    name = names(:bacillus)
+    name.etymology_xx_description = 'a small rod'
+    _, requests = propose_with_passes(
+      [chat_body({ 'tags' => [tag('geographic')] })], name, []
+    )
+
+    assert_equal(1, requests.size)
+  end
 end
