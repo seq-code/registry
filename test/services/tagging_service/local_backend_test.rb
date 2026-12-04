@@ -414,4 +414,17 @@ class TaggingService::LocalBackendTest < ActiveSupport::TestCase
 
     assert_equal(1, requests.size)
   end
+
+  test 'a failed follow-up pass keeps the first answer' do
+    name = names(:bacillus)
+    name.etymology_xx_description = 'a small rod'
+    result, requests = propose_with_passes(
+      [chat_body({ 'tags' => [tag('geographic')] }),
+       chat_body({ 'tags' => [] }, finish_reason: 'length')],
+      name, [:local_review_pass]
+    )
+
+    assert_equal(2, requests.size)
+    assert_equal(%w[geographic], result.map { |p| p['slug'] })
+  end
 end

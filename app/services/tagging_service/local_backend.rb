@@ -133,7 +133,17 @@ class TaggingService::LocalBackend
     TEXT
   end
 
+  # The answer to +question+ after +proposals+, or [] if that request fails
+  # (e.g. a model looping until max_tokens): a failed follow-up must not
+  # lose the first answer
   def follow_up(messages, proposals, question)
+    follow_up!(messages, proposals, question)
+  rescue TaggingService::Error => e
+    Rails.logger.warn("Tagging follow-up pass failed: #{e.message}")
+    []
+  end
+
+  def follow_up!(messages, proposals, question)
     turn = messages + [
       { role: 'assistant', content: JSON.generate('tags' => proposals) },
       { role: 'user', content: question }
