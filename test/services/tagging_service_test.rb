@@ -623,16 +623,26 @@ class TaggingServiceTest < ActiveSupport::TestCase
   test 'propose adds vernacular for a word in a named living language' do
     Tag.create!(name: 'vernacular', slug: 'vernacular', color: '#000000')
     name = names(:bacillus)
-    name.etymology_xx_description = 'from buru, meaning kangaroo in the Dharawal language'
-    vern = proposals_with(name: name).find { |p| p['slug'] == 'vernacular' }
+    {
+      'from buru, meaning kangaroo in the Dharawal language' => 'Dharawal language',
+      'a word in the Hebrew language' => 'Hebrew language',
+      'from the Modern Greek language' => 'Modern Greek language',
+      'from the Mexican Purepecha language' => 'Mexican Purepecha language'
+    }.each do |text, basis|
+      name.etymology_xx_description = text
+      vern = proposals_with(name: name).find { |p| p['slug'] == 'vernacular' }
 
-    assert_equal(['medium', 'Dharawal language'], vern&.values_at('confidence', 'basis'))
+      assert_equal(['medium', basis], vern&.values_at('confidence', 'basis'), text)
+    end
   end
 
   test 'propose adds no vernacular for dormant languages or other wording' do
     Tag.create!(name: 'vernacular', slug: 'vernacular', color: '#000000')
     name = names(:bacillus)
-    ['a word in the Akkadian language', 'pertaining to the Dharawal country'].each do |text|
+    ['a word in the Akkadian language', 'pertaining to the Dharawal country',
+     'a word in the classical Arabic language', 'from the Biblical Hebrew language',
+     'from the Old Norse language', 'a word in the Neo-Latin language',
+     'a word in the Pali language'].each do |text|
       name.etymology_xx_description = text
       assert_empty(proposals_with(name: name).select { |p| p['slug'] == 'vernacular' }, text)
     end

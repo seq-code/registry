@@ -131,11 +131,30 @@ class TaggingService
   end
 
   # Languages named in etymologies that are not vernacular: classical
-  # and other dormant languages (see the `classical` and `vernacular` tags)
+  # and other dormant languages (see the `classical` and `vernacular` tags).
+  # A bare "Greek" or "Latin" means the classical language by convention;
+  # languages that are also living (e.g. Hebrew, Arabic) are dormant only
+  # with a qualifier (see DORMANT_QUALIFIERS)
   DORMANT_LANGUAGES = %w[
     Latin Greek Akkadian Sanskrit Sumerian Hittite Egyptian Coptic
-    Aramaic Avestan Gothic Phoenician
+    Aramaic Avestan Gothic Phoenician Pali Prakrit Syriac Etruscan Norse
+    Babylonian Elamite Ugaritic Hurrian Luwian Tocharian Sogdian Pahlavi
+    Punic Oscan
   ].freeze
+
+  # Qualifiers marking a historical stage of a language (e.g. "classical
+  # Arabic", "Biblical Hebrew", "Old Norse"), compared after fold_text
+  DORMANT_QUALIFIERS = %w[
+    old ancient classical biblical middle archaic medieval vedic koine new
+  ].freeze
+
+  # "in the <Language> language", optionally with one qualifier word before
+  # the language (e.g. "in the classical Arabic language", "from the
+  # Mexican Purepecha language")
+  LANGUAGE_MENTION = /
+    \b(?:in|from)\s+(?:(?:the|a|an)\s+)?
+    (?:([[:alpha:]-]+)\s+)?([[:upper:]][[:alpha:]'-]+)\s+language\b
+  /x
 
   # Propose `vernacular` (medium confidence) when the etymology names a word
   # "in the <Language> language" (e.g. "buru, meaning kangaroo in the
@@ -144,12 +163,22 @@ class TaggingService
   def self.assign_vernacular(name, proposals)
     return proposals if proposals.any? { |p| p['slug'] == 'vernacular' }
 
-    language = name.full_etymology(false).to_s[
-      /\b(?:in|from)\s+(?:the\s+)?([[:upper:]][[:alpha:]'-]+)\s+language\b/, 1
-    ]
-    return proposals if language.nil? || DORMANT_LANGUAGES.include?(language)
+    qualifier, language = name.full_etymology(false).to_s.match(LANGUAGE_MENTION)&.captures
+    return proposals if language.nil? || dormant_language?(qualifier, language)
 
-    proposals + declared_proposal('vernacular', "#{language} language", 'medium')
+    basis = [qualifier, language, 'language'].compact.join(' ')
+    proposals + declared_proposal('vernacular', basis, 'medium')
+  end
+
+  # Whether +language+, preceded by +qualifier+ (or nil), names a dormant
+  # language. Hyphenated names are judged by their last part (e.g.
+  # Neo-Latin), and "Modern" overrides the list (e.g. Modern Greek)
+  def self.dormant_language?(qualifier, language)
+    qualifier = fold_text(qualifier)
+    return true if DORMANT_QUALIFIERS.include?(qualifier)
+    return false if qualifier == 'modern'
+
+    DORMANT_LANGUAGES.include?(language.split('-').last)
   end
 
   def self.drop_excluded_bases(proposals)
