@@ -1,11 +1,25 @@
 class WikispeciesCredential < ApplicationRecord
   belongs_to :user
 
-  def self.encryptor
+  def self.encryptor_for(secret_key_base)
     ActiveSupport::MessageEncryptor.new(
-      ActiveSupport::KeyGenerator.new(Rails.application.secret_key_base)
+      ActiveSupport::KeyGenerator.new(secret_key_base)
         .generate_key('wikispecies_credential', 32)
     )
+  end
+
+  # Encrypts with the current secret_key_base; while a secret rotation is in
+  # progress (config/initializers/secret_rotation.rb), also decrypts values
+  # encrypted with the old one
+  def self.encryptor
+    encryptor_for(Rails.application.secret_key_base).tap do |enc|
+      if SecretRotation.active?
+        enc.rotate(
+          ActiveSupport::KeyGenerator.new(SecretRotation.old_secret_key_base)
+            .generate_key('wikispecies_credential', 32)
+        )
+      end
+    end
   end
 
   def access_token
