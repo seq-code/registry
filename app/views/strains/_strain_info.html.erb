@@ -7,7 +7,7 @@
       data = data_entry[:strain] || {}
       cultures = data.dig(:relation, :culture) || []
     %>
-    <dl class="mb-3 mt-1 main-section name-details">
+    <section class="mb-3 mt-1 main-section name-details">
       <h2 class="border-bottom <%= 'no-sticky' unless stand_alone %>">
         <%= 'StrainInfo: ' if stand_alone %>
         SI-ID <%= data[:id] %>
@@ -16,166 +16,168 @@
         <% end %>
       </h2>
 
-      <% if data[:taxon] %>
+      <dl class="mb-0">
+        <% if data[:taxon] %>
+          <dt>
+            <%= fa_icon(:bacterium) %>
+            Taxon
+          </dt>
+          <dd>
+            <% if !name_name.present? %>
+              <i><%= data[:taxon][:name] %></i>
+            <% elsif data[:taxon][:name] == name_name %>
+              <%= link_to_name(@name) %>
+            <% else %>
+              <i><%= data[:taxon][:name] %></i> (not <%= link_to_name(@name) %>)
+            <% end %>
+          </dd>
+        <% end %>
+
+        <% if data[:sample] %>
+          <dt>
+            <%= fa_icon('leaf') %>
+            Sample
+          </dt>
+          <dd>
+            <%= data[:sample][:source] %>
+            <% if data[:sample][:country_code] %>
+              (<%= data[:sample][:country_code] %>)
+            <% end %>
+          </dd>
+        <% end %>
+
         <dt>
-          <%= fa_icon(:bacterium) %>
-          Taxon
+          <%= fa_icon('vials') %>
+          Cultures
+          <span class="text-muted">(<%= cultures.count %>)</span>
         </dt>
         <dd>
-          <% if !name_name.present? %>
-            <i><%= data[:taxon][:name] %></i>
-          <% elsif data[:taxon][:name] == name_name %>
-            <%= link_to_name(@name) %>
-          <% else %>
-            <i><%= data[:taxon][:name] %></i> (not <%= link_to_name(@name) %>)
-          <% end %>
+          <%= cultures.map { |i| i[:strain_number] }.join(' = ') %>
         </dd>
-      <% end %>
 
-      <% if data[:sample] %>
-        <dt>
-          <%= fa_icon('leaf') %>
-          Sample
-        </dt>
-        <dd>
-          <%= data[:sample][:source] %>
-          <% if data[:sample][:country_code] %>
-            (<%= data[:sample][:country_code] %>)
-          <% end %>
-        </dd>
-      <% end %>
+        <% if data[:relation][:designation] %>
+          <dt>
+            <%= fa_icon('tags') %>
+            Other Designations
+            <span class="text-muted">
+              (<%= data[:relation][:designation].count %>)
+            </span>
+          </dt>
+          <dd><%= data[:relation][:designation].join(' = ') %></dd>
+        <% end %>
 
-      <dt>
-        <%= fa_icon('vials') %>
-        Cultures
-        <span class="text-muted">(<%= cultures.count %>)</span>
-      </dt>
-      <dd>
-        <%= cultures.map { |i| i[:strain_number] }.join(' = ') %>
-      </dd>
-
-      <% if data[:relation][:designation] %>
-        <dt>
-          <%= fa_icon('tags') %>
-          Other Designations
-          <span class="text-muted">
-            (<%= data[:relation][:designation].count %>)
-          </span>
-        </dt>
-        <dd><%= data[:relation][:designation].join(' = ') %></dd>
-      <% end %>
-
-      <% if data[:sequence].present? %>
-        <dt>
-          <%= fa_icon('dna') %>
-          Sequences
-          <span class="text-muted">(<%= data[:sequence].count %>)</span>
-        </dt>
-        <dd><ul>
-          <% data[:sequence].each do |seq| %>
-            <%
-              base_url = 'https://www.ncbi.nlm.nih.gov'
-              link_def = seq[:type] == 'genome' ?
-                [base_url + '/datasets/genome/%s', 'Assembly'] :
-                [base_url + '/nuccore/%s', 'Nucleotide']
-            %>
-            <li>
-              <%= link_to(
-                    link_def[0] % seq[:accession_number], target: '_blank'
-                  ) do %>
-                <%=
-                  case seq[:type]
-                  when 'rnaop', 'rrnaop' # The documentation is wrong
-                    'rRNA Operon'
-                  else
-                    seq[:type].capitalize
-                  end
-                %>
-                <%= link_def[1] %>:<%= seq[:accession_number] %>
-                <%= fa_icon('external-link-alt') %>
-              <% end %>
+        <% if data[:sequence].present? %>
+          <dt>
+            <%= fa_icon('dna') %>
+            Sequences
+            <span class="text-muted">(<%= data[:sequence].count %>)</span>
+          </dt>
+          <dd><ul>
+            <% data[:sequence].each do |seq| %>
               <%
-                genome_par = {
-                  database: 'assembly',
-                  accession: seq[:accession_number]
-                }
-                genome_par_2 = genome_par.dup.tap do |i|
-                 i[:accession] = [i[:accession], i[:accession] + '.1']
-                end
-                genome = Genome.where(genome_par_2).first
-                genome_par = { genome: genome } if genome
+                base_url = 'https://www.ncbi.nlm.nih.gov'
+                link_def = seq[:type] == 'genome' ?
+                  [base_url + '/datasets/genome/%s', 'Assembly'] :
+                  [base_url + '/nuccore/%s', 'Nucleotide']
               %>
-              <% if genome %>
-                - <%= display_link(genome, :title) %>
-              <% end %>
-              <% if seq[:type] == 'genome' && @strain.can_edit?(current_user) &&
-                    !@strain.genomes.include?(genome) %>
+              <li>
                 <%= link_to(
-                      link_genome_strain_url(@strain, genome_par),
-                      class: 'badge badge-primary badge-pill'
+                      link_def[0] % seq[:accession_number], target: '_blank'
                     ) do %>
-                  <%= fa_icon('plus') %> Add as strain genome
+                  <%=
+                    case seq[:type]
+                    when 'rnaop', 'rrnaop' # The documentation is wrong
+                      'rRNA Operon'
+                    else
+                      seq[:type].capitalize
+                    end
+                  %>
+                  <%= link_def[1] %>:<%= seq[:accession_number] %>
+                  <%= fa_icon('external-link-alt') %>
                 <% end %>
-              <% end %>
-              <% if seq[:description] %>
-                <div class="small"><%= seq[:description] %></div>
-              <% end %>
-            </li>
-          <% end %>
-        </ul></dd>
-      <% end %>
+                <%
+                  genome_par = {
+                    database: 'assembly',
+                    accession: seq[:accession_number]
+                  }
+                  genome_par_2 = genome_par.dup.tap do |i|
+                   i[:accession] = [i[:accession], i[:accession] + '.1']
+                  end
+                  genome = Genome.where(genome_par_2).first
+                  genome_par = { genome: genome } if genome
+                %>
+                <% if genome %>
+                  - <%= display_link(genome, :title) %>
+                <% end %>
+                <% if seq[:type] == 'genome' && @strain.can_edit?(current_user) &&
+                      !@strain.genomes.include?(genome) %>
+                  <%= link_to(
+                        link_genome_strain_url(@strain, genome_par),
+                        class: 'badge badge-primary badge-pill'
+                      ) do %>
+                    <%= fa_icon('plus') %> Add as strain genome
+                  <% end %>
+                <% end %>
+                <% if seq[:description] %>
+                  <div class="small"><%= seq[:description] %></div>
+                <% end %>
+              </li>
+            <% end %>
+          </ul></dd>
+        <% end %>
 
-      <% if data[:literature] %>
+        <% if data[:literature] %>
+          <dt>
+            <%= fa_icon('newspaper') %>
+            Associated Publications
+            <span class="text-muted">(<%= data[:literature].count %>)</span>
+          </dt>
+          <dd><ul>
+            <% data[:literature].each do |lit| %>
+              <li>
+                <% if lit[:doi] && current_contributor? %>
+                  <%# POST link (registers the publication); never render it
+                      for anonymous visitors, since crawlers follow the href
+                      as a GET and land on an endless /publications URL space %>
+                  <%= link_to(
+                        publications_url('publication[doi]' => lit[:doi]),
+                        method: 'post', rel: 'nofollow',
+                        class: 'badge badge-pull badge-primary'
+                      ) do %>
+                    DOI: <%= lit[:doi] %>
+                  <% end %>
+                <% elsif lit[:doi] %>
+                  <%= link_to(
+                        "https://doi.org/#{lit[:doi]}",
+                        target: '_blank', rel: 'noopener',
+                        class: 'badge badge-pull badge-primary'
+                      ) do %>
+                    DOI: <%= lit[:doi] %>
+                  <% end %>
+                <% end %>
+                <div class="small">
+                  <%= (lit[:author] || 'Anonymous').gsub(',', ', ') %>
+                  (<%= lit[:year] %>).
+                  <%= lit[:title] %>
+                </div>
+              </li>
+            <% end %>
+          </ul></dd>
+        <% end %>
+
         <dt>
-          <%= fa_icon('newspaper') %>
-          Associated Publications
-          <span class="text-muted">(<%= data[:literature].count %>)</span>
+          <%= fa_icon('link') %>
+          Outside links and data sources
         </dt>
         <dd><ul>
-          <% data[:literature].each do |lit| %>
-            <li>
-              <% if lit[:doi] && current_contributor? %>
-                <%# POST link (registers the publication); never render it
-                    for anonymous visitors, since crawlers follow the href
-                    as a GET and land on an endless /publications URL space %>
-                <%= link_to(
-                      publications_url('publication[doi]' => lit[:doi]),
-                      method: 'post', rel: 'nofollow',
-                      class: 'badge badge-pull badge-primary'
-                    ) do %>
-                  DOI: <%= lit[:doi] %>
-                <% end %>
-              <% elsif lit[:doi] %>
-                <%= link_to(
-                      "https://doi.org/#{lit[:doi]}",
-                      target: '_blank', rel: 'noopener',
-                      class: 'badge badge-pull badge-primary'
-                    ) do %>
-                  DOI: <%= lit[:doi] %>
-                <% end %>
-              <% end %>
-              <div class="small">
-                <%= (lit[:author] || 'Anonymous').gsub(',', ', ') %>
-                (<%= lit[:year] %>).
-                <%= lit[:title] %>
-              </div>
-            </li>
-          <% end %>
+          <li>
+            <%= link_to('https://doi.org/%s' % data[:doi], target: '_blank') do %>
+              StrainInfo DOI: <%= data[:doi] %>
+              <%= fa_icon('external-link-alt') %>
+            <% end %>
+          </li>
         </ul></dd>
-      <% end %>
-
-      <dt>
-        <%= fa_icon('link') %>
-        Outside links and data sources
-      </dt>
-      <dd><ul>
-        <li>
-          <%= link_to('https://doi.org/%s' % data[:doi], target: '_blank') do %>
-            StrainInfo DOI: <%= data[:doi] %>
-            <%= fa_icon('external-link-alt') %>
-          <% end %>
-        </li>
-      </ul></dd>
+      </dl>
 
       <% if @strain.strain_info_hash &&
               @strain.strain_info_hash[:retrieved_at] %>
@@ -190,10 +192,10 @@
           (CC BY 4.0)
         </div>
       <% end %>
-    </dl>
+    </section>
   <% end %>
 <% elsif !stand_alone # if @strain.strain_info_data.present? %>
-  <dl class="jumbotron py-4 mb-3 mt-1 main-section name-details">
+  <section class="jumbotron py-4 mb-3 mt-1 main-section name-details">
     <h4>
       <%= fa_icon('frown-open', type: 'far', class: 'mr-2') %>
       No entries found in StrainInfo
@@ -211,7 +213,7 @@
         (CC BY 4.0)
       </div>
     <% end %>
-  </dl>
+  </section>
 <% end %>
 
 <% unless stand_alone %>
