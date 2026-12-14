@@ -1,26 +1,27 @@
 <% force_qc_view ||= false %>
 <% if force_qc_view || @name.can_see_qc?(current_user) %>
   <% if !@name.qc_warnings.empty? %>
-    <dl name="quality-checks"
-        class="main-section name-details border-danger"
-        style="border-left: 1em solid;">
+    <section name="quality-checks"
+             class="main-section name-details border-danger mb-3"
+             style="border-left: 1em solid;">
       <h2>
         <%= fa_icon('exclamation-circle', class: 'float-right') %>
         Failed Quality Checks
       </h2>
-      <% @name.qc_warnings.each do |warn| %>
-        <%= render(partial: 'checks/check', locals: { warn: warn }) %>
-      <% end %>
-      </dd>
-    </dl>
+      <dl class="mb-0">
+        <% @name.qc_warnings.each do |warn| %>
+          <%= render(partial: 'checks/check', locals: { warn: warn }) %>
+        <% end %>
+      </dl>
+    </section>
   <% else %>
-    <dl class="main-section name-details border-success py-3"
-        style="border-left: 1em solid;">
+    <section class="main-section name-details border-success py-3 mb-3"
+             style="border-left: 1em solid;">
       <h4 class="text-success">
         <%= fa_icon('check-circle') %>&nbsp;
         All automated quality checks passed
       </h4>
-    </dl>
+    </section>
   <% end %>
 <% end %>
 

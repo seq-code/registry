@@ -30,8 +30,8 @@
         </h2>
       <% end %>
     </div>
-    <dl class="main-section name-details curator-checklist collapse border-primary"
-        id="curator-checklist-<%= @name.id %>" style="border-left: 1em solid;">
+    <section class="main-section name-details curator-checklist collapse border-primary mb-3"
+             id="curator-checklist-<%= @name.id %>" style="border-left: 1em solid;">
       <% first = true %>
       <% %i[nomenclature genomics register].each do |section| %>
         <%
@@ -89,20 +89,24 @@
           <% end %>
         </div>
         <% first = false %>
-        <% @name.qc_warnings.checks.each do |warn| %>
-          <% next unless warn.checklist == section %>
-          <%= render(partial: 'checks/curator', locals: { warn: warn }) %>
-        <% end %>
+        <dl class="mb-0">
+          <% @name.qc_warnings.checks.each do |warn| %>
+            <% next unless warn.checklist == section %>
+            <%= render(partial: 'checks/curator', locals: { warn: warn }) %>
+          <% end %>
+        </dl>
       <% end %>
 
       <% unless @name.qc_warnings.bypassed.empty? %>
         <h2 class="mt-4">Bypassed checks</h2>
-        <% @name.qc_warnings.bypassed.each do |warn| %>
-          <% warn.link_to = nil %>
-          <%= render(partial: 'checks/check', locals: { warn: warn }) %>
-        <% end %>
+        <dl class="mb-0">
+          <% @name.qc_warnings.bypassed.each do |warn| %>
+            <% warn.link_to = nil %>
+            <%= render(partial: 'checks/check', locals: { warn: warn }) %>
+          <% end %>
+        </dl>
       <% end %>
-    </dl>
+    </section>
     <%= render(partial: 'checks/curator_script') %>
     <br/>
   <% end %>
