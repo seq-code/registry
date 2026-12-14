@@ -50,15 +50,15 @@
 </table>
 
 <% if current_curator? %>
-  <dl name="curator" class="main-section name-details actions-section">
+  <section name="curator" class="main-section name-details actions-section mb-3">
     <h2>Curator Actions</h2>
-    <dd class="pt-2">
+    <div class="actions-body pt-2">
       <%= link_to(new_tag_url, class: 'btn btn-primary btn-sm') do %>
         <%= fa_icon('plus') %> New tag
       <% end %>
       &raquo; Define a new umbrella, sub-tag, or stand-alone tag
-    </dd>
-    <dd class="pt-2">
+    </div>
+    <div class="actions-body pt-2">
       <%= link_to(pending_name_tags_url, class: 'btn btn-primary btn-sm') do %>
         <%= fa_icon('tasks') %> Review pending tags
       <% end %>
@@ -66,8 +66,8 @@
       <%= pluralize(
             NameTag.where(status_int: 0).distinct.count(:name_id), 'name'
           ) %>
-    </dd>
-  </dl>
+    </div>
+  </section>
 <% end %>
 
 <br/>
