@@ -1,78 +1,80 @@
 <% if @genome.try(:sequencing_experiments).present? %>
-  <dl name="sequencing_experiments" class="main-section name-details">
+  <section name="sequencing_experiments" class="main-section name-details mb-3">
     <h2>
       <%= fa_icon('vials', class: 'float-right') %>
       Sequencing Experiments
     </h2>
-    <%# Sort the experiments by strategy, so genomic datasets are first %>
-    <% %i[genomic transcriptome amplicon].each do |strategy| %>
-      <% @genome.sequencing_experiments.each do |se| %>
-        <% next unless se.strategy == strategy %>
-        <dt>
-          <%= fa_icon('vial') %>
-          <% unless se.genomic? %>
-            <span class="badge badge-pill badge-danger"><%=
-                  se.strategy %></span>
-          <% end %>
-          <%= se.title.present? ? se.title : se.sra_accession %>
-          <% unless se.genomic? %>
-            <%= icon_link_to(
-                  'plus-circle', 'Show sequencing experiment details',
-                  "#seq-exp-#{se.id}",
-                  role: 'button', data: { toggle: 'collapse' },
-                  aria: { controls: "seq-exp-#{se.id}", expanded: false }
-                ) %>
-          <% end %>
-        </dt>
-        <dd id="seq-exp-<%= se.id %>" class="<%=
-              'collapse' unless se.genomic? %>">
-          <ul>
-            <li>
-              <%= link_to(se.link, target: '_blank') do %>
-                SRA: <%= se.sra_accession %> <%= fa_icon('external-link-alt') %>
-              <% end %>
-              <% [
-                   se.biosample_accession,
-                   se.biosample_accession_2
-                 ].each do |i| %>
-                <% if i.present? %>
-                  <%= fa_icon('ellipsis-h', class: 'mx-2') %>
-                  <%= link_to(
-                        "https://www.ncbi.nlm.nih.gov/biosample/#{i}",
-                        target: '_blank'
-                      ) do %>
-                    BioSample: <%= i %> <%= fa_icon('external-link-alt') %>
+    <dl class="mb-0">
+      <%# Sort the experiments by strategy, so genomic datasets are first %>
+      <% %i[genomic transcriptome amplicon].each do |strategy| %>
+        <% @genome.sequencing_experiments.each do |se| %>
+          <% next unless se.strategy == strategy %>
+          <dt>
+            <%= fa_icon('vial') %>
+            <% unless se.genomic? %>
+              <span class="badge badge-pill badge-danger"><%=
+                    se.strategy %></span>
+            <% end %>
+            <%= se.title.present? ? se.title : se.sra_accession %>
+            <% unless se.genomic? %>
+              <%= icon_link_to(
+                    'plus-circle', 'Show sequencing experiment details',
+                    "#seq-exp-#{se.id}",
+                    role: 'button', data: { toggle: 'collapse' },
+                    aria: { controls: "seq-exp-#{se.id}", expanded: false }
+                  ) %>
+            <% end %>
+          </dt>
+          <dd id="seq-exp-<%= se.id %>" class="<%=
+                'collapse' unless se.genomic? %>">
+            <ul>
+              <li>
+                <%= link_to(se.link, target: '_blank') do %>
+                  SRA: <%= se.sra_accession %> <%= fa_icon('external-link-alt') %>
+                <% end %>
+                <% [
+                     se.biosample_accession,
+                     se.biosample_accession_2
+                   ].each do |i| %>
+                  <% if i.present? %>
+                    <%= fa_icon('ellipsis-h', class: 'mx-2') %>
+                    <%= link_to(
+                          "https://www.ncbi.nlm.nih.gov/biosample/#{i}",
+                          target: '_blank'
+                        ) do %>
+                      BioSample: <%= i %> <%= fa_icon('external-link-alt') %>
+                    <% end %>
                   <% end %>
                 <% end %>
+              </li>
+              <% if se.bioproject_accession.present? %>
+                <li>
+                  <%= link_to(se.bioproject_link, target: '_blank') do %>
+                    BioProject: <%= se.bioproject_accession %>
+                    <%= fa_icon('external-link-alt') %>
+                  <% end %>
+                </li>
               <% end %>
-            </li>
-            <% if se.bioproject_accession.present? %>
               <li>
-                <%= link_to(se.bioproject_link, target: '_blank') do %>
-                  BioProject: <%= se.bioproject_accession %>
-                  <%= fa_icon('external-link-alt') %>
+                <% id = modal('Metadata', size: 'lg') do %>
+                  <h1>Metadata as EBI XML</h1><hr/>
+                  <pre class="bg-dark text-light p-2"
+                    ><%= se.metadata_xml %></pre>
+                  <hr/>
+                  <span class="text-muted">
+                    Metadata retrieved <%= time_ago_with_date(se.retrieved_at) %>,
+                    sequencing experiment <%= se.id %>
+                  </span>
+                <% end %>
+                <%= modal_button(id, as_anchor: true) do %>
+                  See source metadata as EBI XML
+                  <%= fa_icon('code') %>
                 <% end %>
               </li>
-            <% end %>
-            <li>
-              <% id = modal('Metadata', size: 'lg') do %>
-                <h1>Metadata as EBI XML</h1><hr/>
-                <pre class="bg-dark text-light p-2"
-                  ><%= se.metadata_xml %></pre>
-                <hr/>
-                <span class="text-muted">
-                  Metadata retrieved <%= time_ago_with_date(se.retrieved_at) %>,
-                  sequencing experiment <%= se.id %>
-                </span>
-              <% end %>
-              <%= modal_button(id, as_anchor: true) do %>
-                See source metadata as EBI XML
-                <%= fa_icon('code') %>
-              <% end %>
-            </li>
-          </ul>
-        </dd>
+            </ul>
+          </dd>
+        <% end %>
       <% end %>
-    <% end %>
-  </dl>
+    </dl>
+  </section>
 <% end %>
