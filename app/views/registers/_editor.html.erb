@@ -1,7 +1,7 @@
 <% if current_editor? && @register.validated? %>
-  <dl class="main-section name-details actions-section">
+  <section class="main-section name-details actions-section mb-3">
     <h2>Editor Actions</h2>
-    <dd>
+    <div class="actions-body">
       <% if @register.published? %>
         <%= link_to(
               editorial_checks_register_url(@register),
@@ -29,7 +29,7 @@
         <% end %>
         &raquo; Add public notes after validation
       <% end %>
-    </dd>
-  </dl>
+    </div>
+  </section>
 <% end %>
 

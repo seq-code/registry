@@ -1,7 +1,7 @@
 <% if current_curator? %>
-  <dl class="main-section name-details actions-section">
+  <section class="main-section name-details actions-section mb-3">
     <h2>Curator Actions</h2>
-    <dd>
+    <div class="actions-body">
       <% if @register.validated %>
         <% id = modal('Correspondence with curators', size: 'lg') do %>
           <%= render(
@@ -137,12 +137,12 @@
           as permanent record of validation
         <% end %>
       <% end %>
-    </dd>
-  </dl>
+    </div>
+  </section>
   <% unless @register.published? %>
-    <dl class="main-section name-details">
+    <section class="main-section name-details mb-3">
       <h2>Curator team tracking</h2>
-      <dd>
+      <div class="actions-body">
         <% if @register.snoozed_curation? %>
           <%= link_to(
                 snooze_curation_register_url(@register),
@@ -167,7 +167,7 @@
         <%= render(partial: 'registers/curator_review_checks') %>
         <br/><br/>
         <%= render(partial: 'registers/curator_internal_notes') %>
-      </dd>
-    </dl>
+      </div>
+    </section>
   <% end %>
 <% end %>

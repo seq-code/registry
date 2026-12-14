@@ -1,7 +1,7 @@
 <% if @register.can_edit?(current_user) %>
-  <dl class="main-section name-details actions-section">
+  <section class="main-section name-details actions-section mb-3">
     <h2>Contributor Actions</h2>
-    <dd>
+    <div class="actions-body">
       <% unless @register.notified? || @register.validated? %>
         <% unless @register.submitted? %>
           <% if Date.today < Date.new(2022, 1, 1) %>
@@ -106,6 +106,6 @@
         <%= fa_icon('trash-alt') %> Eliminate register list
       <% end %>
       &raquo; Eliminate the list (the names will remain registered)
-    </dd>
-  </dl>
+    </div>
+  </section>
 <% end %>
