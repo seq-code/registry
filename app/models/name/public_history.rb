@@ -14,19 +14,26 @@ class Name::PublicHistory
   RICH_TEXT_NAMES = %w[description etymology_text].freeze
   PLACEMENT_KEYS = %w[parent_id incertae_sedis publication_id preferred].freeze
   PARATYPE_KEYS = %w[nomenclatural_type_type nomenclatural_type_id publication_id].freeze
+  LINK_KEYS = {
+    'PublicationName' => PUBLICATION_NAME_KEYS, 'Placement' => PLACEMENT_KEYS,
+    'NameParatype' => PARATYPE_KEYS
+  }.freeze
 
-  def initialize(name)
-    @name = name
+  # names is a Name or a relation of names, such as a register list's.
+  def initialize(names)
+    @names = names
   end
 
-  # Load all histories and filter displayable changes in Ruby before pagination.
+  # Versions with displayable changes, filtered and paginated in the database.
   # With since (a time), only versions recorded at or after it are listed.
-  def versions(page:, since: nil)
-    scope = Version.where(owner: @name)
+  # Versions are listed newest first. With by_name, they are first grouped by
+  # name in the order of a register list's names, newest first within each.
+  def versions(page:, since: nil, by_name: false)
+    scope = Version.where(owner: @names).where(displayable_condition)
     scope = scope.where(created_at: since..) if since
-    scope.includes(:user)
+    scope = order_by_name(scope) if by_name
+    scope.includes(:user, :owner)
          .order(created_at: :desc, id: :desc)
-         .select { |version| changes_for(version).any? }
          .paginate(page: page, per_page: 25)
   end
 
@@ -48,6 +55,42 @@ class Name::PublicHistory
   end
 
   private
+
+  # SQL matching exactly the versions for which changes_for is not empty; the
+  # model tests check that both agree. Grouping etymologies and polymorphic
+  # references does not matter here: a group changes if any member does.
+  def displayable_condition
+    Version.sanitize_sql_array([<<~SQL.squish, NAME_KEYS, RICH_TEXT_NAMES, LINK_KEYS.keys])
+      (versions.record_type = 'Name' AND versions.operation = 'update' AND #{changed_sql}) OR
+      (versions.record_type = 'ActionText::RichText' AND #{changed_sql('body')} AND
+        COALESCE(versions.changeset->'name'->>0, versions.changeset->'name'->>1) IN (?)) OR
+      (versions.record_type IN (?) AND (versions.operation <> 'update' OR #{link_changed_sql}))
+    SQL
+  end
+
+  # Whether any of the keys bound to its placeholder has different recorded
+  # before and after values, or the single key given.
+  def changed_sql(key = nil)
+    key_sql = key ? Version.connection.quote(key) : 'k'
+    pair_changed = "(versions.changeset->#{key_sql}->0) IS DISTINCT FROM (versions.changeset->#{key_sql}->1)"
+    return pair_changed if key
+
+    "EXISTS (SELECT 1 FROM unnest(ARRAY[?]::text[]) AS k WHERE #{pair_changed})"
+  end
+
+  def link_changed_sql
+    LINK_KEYS.map do |type, keys|
+      Version.sanitize_sql_array(
+        ["(versions.record_type = ? AND #{changed_sql})", type, keys]
+      )
+    end.join(' OR ')
+  end
+
+  # The order of RegistersController#show: name_order, then newest name first.
+  def order_by_name(scope)
+    scope.joins('INNER JOIN names ON names.id = versions.owner_id')
+         .order(Name.arel_table[:name_order].asc, Name.arel_table[:created_at].desc)
+  end
 
   # Group etymology and polymorphic reference attributes before removing
   # unchanged companions, so each side retains the context needed to render it.
