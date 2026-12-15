@@ -25,6 +25,15 @@ class Name::PublicHistoryTest < ActiveSupport::TestCase
     assert_empty Name::PublicHistory.new(name).versions(page: 1)
   end
 
+  test 'lists only versions recorded since the given time' do
+    travel_to(Time.zone.local(2024, 2, 1, 11, 59)) { @name.update!(authority: 'Old') }
+    travel_to(Time.zone.local(2024, 2, 1, 12)) { @name.update!(authority: 'New') }
+
+    versions = @history.versions(page: 1, since: Time.zone.local(2024, 2, 1, 12))
+
+    assert_equal([{ 'authority' => %w[Old New] }], versions.map { |v| @history.changes_for(v) })
+  end
+
   test 'shows adding an etymology' do
     @name.update!(etymology_xx_lang: 'N.L.', etymology_xx_description: 'of the colon')
 
