@@ -1,0 +1,13 @@
+<th class="name-history-date" scope="rowgroup" rowspan="<%= rowspan %>">
+  <time datetime="<%= version.created_at.iso8601 %>">
+    <%= version.created_at.strftime('%F %H:%M %Z') %>
+  </time>
+</th>
+<td class="name-history-author" rowspan="<%= rowspan %>">
+  <%= render('names/histories/author', version: version) %>
+</td>
+<% if show_name %>
+  <td class="name-history-name" rowspan="<%= rowspan %>">
+    <%= link_to(version.owner.name_html, version.owner) %>
+  </td>
+<% end %>
