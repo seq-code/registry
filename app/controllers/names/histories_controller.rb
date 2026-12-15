@@ -1,4 +1,6 @@
 class Names::HistoriesController < ApplicationController
+  include HistorySince
+
   before_action(:set_name)
 
   # GET /names/1/history
@@ -12,19 +14,6 @@ class Names::HistoriesController < ApplicationController
   end
 
   private
-
-  # A date (2024-01-31) or a date and time (2024-01-31T12:30 or
-  # 2024-01-31T12:30:00, optionally ending in Z), always in UTC. A date alone
-  # means its start. Anything else is ignored.
-  def since_param
-    since = params[:since].to_s
-    since.match?(/\A\d{4}-\d{2}-\d{2}(T\d{2}:\d{2}(:\d{2})?Z?)?\z/) or return
-
-    Date.iso8601(since) # Time.iso8601 rolls 2024-02-31 over to March
-    ActiveSupport::TimeZone['UTC'].iso8601(since.delete_suffix('Z'))
-  rescue ArgumentError # Including Date::Error
-    nil
-  end
 
   def set_name
     @name = Name.find(params[:name_id])
