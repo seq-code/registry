@@ -221,6 +221,7 @@ Rails.application.routes.draw do
       # --> Edit register relationships
       post :new_correspondence
     end
+    resource(:history, only: :show, module: :registers)
   end
 
   # Authors

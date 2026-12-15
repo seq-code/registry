@@ -1,0 +1,21 @@
+<% provide(:title, "History of #{@register.display}") %>
+
+<h1>History of <%= @register.display %></h1>
+<p><%= link_to('Back to register list', @register) %></p>
+<% if @since %>
+  <p class="text-muted">
+    Showing changes since
+    <time datetime="<%= @since.iso8601 %>"><%= @since.strftime('%F %H:%M UTC') %></time>.
+    <%= link_to('Show full history', register_history_path(@register)) %>
+  </p>
+<% end %>
+
+<% if @versions.empty? %>
+  <p class="text-muted">
+    No history has been recorded for the names in this list<%= " since #{@since.strftime('%F %H:%M UTC')}" if @since %>.
+  </p>
+<% else %>
+  <%= render('names/histories/versions', history: @history, versions: @versions, show_name: true) %>
+<% end %>
+
+<%= will_paginate(@versions) %>
