@@ -2,9 +2,18 @@
 
 <h1>History of <%= @name.name_html %></h1>
 <p><%= link_to('Back to name', @name) %></p>
+<% if @since %>
+  <p class="text-muted">
+    Showing changes since
+    <time datetime="<%= @since.iso8601 %>"><%= @since.strftime('%F %H:%M UTC') %></time>.
+    <%= link_to('Show full history', name_history_path(@name)) %>
+  </p>
+<% end %>
 
 <% if @versions.empty? %>
-  <p class="text-muted">No history has been recorded for this name.</p>
+  <p class="text-muted">
+    No history has been recorded for this name<%= " since #{@since.strftime('%F %H:%M UTC')}" if @since %>.
+  </p>
 <% else %>
   <div class="table-responsive">
     <table class="table table-sm name-history-table">

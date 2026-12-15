@@ -20,12 +20,14 @@ class Name::PublicHistory
   end
 
   # Load all histories and filter displayable changes in Ruby before pagination.
-  def versions(page:)
-    Version.where(owner: @name)
-           .includes(:user)
-           .order(created_at: :desc, id: :desc)
-           .select { |version| changes_for(version).any? }
-           .paginate(page: page, per_page: 25)
+  # With since (a time), only versions recorded at or after it are listed.
+  def versions(page:, since: nil)
+    scope = Version.where(owner: @name)
+    scope = scope.where(created_at: since..) if since
+    scope.includes(:user)
+         .order(created_at: :desc, id: :desc)
+         .select { |version| changes_for(version).any? }
+         .paginate(page: page, per_page: 25)
   end
 
   def changes_for(version)
