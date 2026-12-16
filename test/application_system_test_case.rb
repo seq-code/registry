@@ -16,23 +16,6 @@ module StaleElementFromDetachedNode
 end
 Selenium::WebDriver::Remote::Bridge.prepend(StaleElementFromDetachedNode)
 
-# Between tests, Capybara (3.40) clears cookies and local storage of every
-# origin at once with origin '*', which Chrome 158 rejects as an invalid URL.
-# Clear cookies of every origin, and local storage of the test server's.
-module ClearStorageWithoutWildcardOrigin
-  def execute_cdp(cmd, params = {})
-    return super unless cmd == 'Storage.clearDataForOrigin' && params[:origin] == '*'
-
-    types = params[:storageTypes].to_s.split(',')
-    super('Network.clearBrowserCookies') if types.delete('cookies')
-    server = Capybara.current_session.server
-    return if types.empty? || server.nil?
-
-    super(cmd, params.merge(origin: server.base_url, storageTypes: types.join(',')))
-  end
-end
-Capybara::Selenium::Driver::ChromeDriver.prepend(ClearStorageWithoutWildcardOrigin)
-
 class ApplicationSystemTestCase < ActionDispatch::SystemTestCase
   driven_by :selenium, using: :headless_chrome, screen_size: [1400, 1400]
 
