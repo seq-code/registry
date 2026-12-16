@@ -17,7 +17,11 @@ end
 Selenium::WebDriver::Remote::Bridge.prepend(StaleElementFromDetachedNode)
 
 class ApplicationSystemTestCase < ActionDispatch::SystemTestCase
-  driven_by :selenium, using: :headless_chrome, screen_size: [1400, 1400]
+  # Chrome only renders WebGL in software, as the maps need where there is no
+  # GPU (such as on CI), when asked to
+  driven_by :selenium, using: :headless_chrome, screen_size: [1400, 1400] do |options|
+    options.add_argument('--enable-unsafe-swiftshader')
+  end
 
   # User signed in for every request of the current test (see #sign_in)
   cattr_accessor :signed_in_user
