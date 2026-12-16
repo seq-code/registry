@@ -17,5 +17,12 @@
   <span title="<%= correspondence.created_at %>">
     <%= time_ago_in_words(correspondence.created_at) %> ago
   </span>
+  <% if correspondence.obj.is_a?(Register) %>
+    <%= link_to('(changes since comment)',
+          register_history_url(
+            correspondence.obj,
+            since: correspondence.created_at.utc.strftime('%FT%TZ')
+          )) %>
+  <% end %>
 </dt>
 <dd><%= correspondence.message %></dd>
