@@ -37,11 +37,13 @@ class Name::PublicHistoryTest < ActiveSupport::TestCase
   test 'groups versions by name in the order of a register list' do
     first = names(:bacillus)
     second = names(:bacillus_subtilis)
-    first.update_column(:name_order, 1)
-    second.update_column(:name_order, 2)
     travel_to(1.day.ago) { first.update!(authority: 'Cohn') }
     second.update!(authority: 'Ehrenberg')
     first.update!(authority: 'Cohn 1872')
+    # Saving recomputes name_order, whose punctuation sorts differently under
+    # each operating system's collation; plain letters sort alike everywhere.
+    first.update_column(:name_order, 'a')
+    second.update_column(:name_order, 'b')
     history = Name::PublicHistory.new(Name.where(id: [first, second]))
 
     versions = history.versions(page: 1, by_name: true)
