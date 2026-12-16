@@ -71,8 +71,10 @@ group :development, :test do
   # Call 'byebug' anywhere in the code to stop execution and get a debugger
   # console
   gem 'byebug', platforms: %i[mri windows]
-  # Adds support for Capybara system testing and selenium driver
-  gem 'capybara', '>= 3.26'
+  # Adds support for Capybara system testing and selenium driver; from GitHub
+  # until a release supports Chrome 158+:
+  # https://github.com/teamcapybara/capybara/issues/2865
+  gem 'capybara', github: 'teamcapybara/capybara'
   gem 'selenium-webdriver'
 end
 
