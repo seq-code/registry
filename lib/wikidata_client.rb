@@ -27,7 +27,7 @@ class WikidataClient
   end
 
   def get(hash)
-    res = HTTParty.get(base_url, hash.merge(
+    res = request(:get, base_url, hash.merge(
       headers: @headers,
       cookies: @cookies
     ))
@@ -37,13 +37,25 @@ class WikidataClient
   end
 
   def post(hash)
-    res = HTTParty.post(base_url, hash.merge(
+    res = request(:post, base_url, hash.merge(
       headers: @headers,
       cookies: @cookies
     ))
     set_cookies = res.headers['set-cookie']
     @cookies.add_cookies(set_cookies) if set_cookies.present?
     res
+  end
+
+  ##
+  # Send the HTTParty +verb+ request to +url+ with +options+, within the time
+  # limits of HasExternalResources.external_http_timeouts (raising a
+  # Timeout::Error or one of its Net:: subclasses when they run out)
+  def request(verb, url, options)
+    HasExternalResources.within_deadline(url) do
+      HTTParty.send(
+        verb, url, options.merge(HasExternalResources.connection_timeouts)
+      )
+    end
   end
 
   def login
@@ -161,10 +173,21 @@ class WikidataClient
 
     res = nil
     3.times do |attempt|
-      res = HTTParty.get(url, headers: {
-        'Accept'     => 'application/sparql-results+json',
-        'User-Agent' => user_agent
-      })
+      begin
+        res = request(:get, url, headers: {
+          'Accept'     => 'application/sparql-results+json',
+          'User-Agent' => user_agent
+        })
+      rescue *HasExternalResources.network_errors => e
+        # Slow or unreachable (e.g., an uncached query running past the time
+        # limits): retry like a temporary failure, and give up after the last
+        # attempt
+        raise if attempt == 2
+
+        warn("SPARQL query for #{name} failed (#{e.class}), retrying")
+        sleep(30 * (attempt + 1))
+        next
+      end
       break unless [429, 500, 502, 503, 504].include?(res.code)
 
       # Throttled or temporarily unavailable: honor Retry-After if given
