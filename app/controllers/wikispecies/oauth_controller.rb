@@ -20,7 +20,12 @@ class Wikispecies::OauthController < ApplicationController
   end
 
   def callback
-    if params[:state] != session.delete(:wikispecies_oauth_state)
+    # Only answers to an authorization started by this user (in this session)
+    # are accepted, so nobody else can link their account to this one
+    expected = session.delete(:wikispecies_oauth_state)
+    state = params[:state]
+    unless expected.present? && state.is_a?(String) &&
+           ActiveSupport::SecurityUtils.secure_compare(state, expected)
       redirect_to(
         edit_user_registration_path,
         alert: 'Invalid OAuth state'

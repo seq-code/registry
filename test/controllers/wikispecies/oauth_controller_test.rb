@@ -69,4 +69,39 @@ class Wikispecies::OauthControllerTest < ActionDispatch::IntegrationTest
     assert_match(/did not respond in time/, flash[:alert])
     assert_nil(@user.reload.wikispecies_credential)
   end
+
+  def assert_state_rejected(params)
+    no_request = ->(_req) { flunk('Unexpected request to Wikimedia') }
+    sessions = with_external_http(no_request) do
+      get(wikispecies_oauth_callback_url, params: params)
+    end
+
+    assert_empty(sessions)
+    assert_redirected_to(edit_user_registration_path)
+    assert_equal('Invalid OAuth state', flash[:alert])
+    assert_nil(@user.reload.wikispecies_credential)
+  end
+
+  test 'callback rejects requests without a state' do
+    # No authorization was started in this session
+    assert_state_rejected(code: 'c')
+    assert_state_rejected(code: 'c', state: '')
+  end
+
+  test 'callback rejects unexpected states' do
+    oauth_state
+    assert_state_rejected(code: 'c', state: 'not-the-state')
+  end
+
+  test 'callback rejects malformed states' do
+    state = oauth_state
+    assert_state_rejected(code: 'c', state: [state])
+  end
+
+  test 'callback rejects states that were already used' do
+    state = oauth_state
+    assert_state_rejected(code: 'c', state: 'wrong')
+    # The expected state is forgotten after any attempt
+    assert_state_rejected(code: 'c', state: state)
+  end
 end
