@@ -208,47 +208,8 @@ module Register::Status
 
     # Register DOI
     unless action == :none
-      # Connection
-      datacite = Rails.configuration.datacite
-      api_url  = "#{datacite[:host]}/dois"
-      api_verb = 'POST'
-      cred     = "#{datacite[:user]}:#{datacite[:password]}"
-      cred64   = Base64.strict_encode64(cred)
-      headers  = {
-        'Content-Type' => 'application/vnd.api+json',
-        'Authorization' => "Basic #{cred64}",
-      }
-
-      # Payload and Request
       doi = propose_doi
-      cite64 = Base64.strict_encode64(RegistersController.render(
-        :cite, format: 'xml', assigns: { register: self }
-      ))
-      attributes = { xml: cite64, url: acc_url(true) }
-      if action == :publish
-        attributes[:event] = 'publish'
-        attributes[:doi]   = doi
-      else
-        api_url += '/' + doi
-        api_verb = 'PUT'
-        attributes[:event] = 'hide' if action == :hide
-        attributes[:event] = 'publish' if action == :republish
-      end
-      payload = JSON.generate(data: { type: 'dois', attributes: attributes })
-      uri = URI.parse(api_url)
-      response = nil
-      Net::HTTP.start(uri.host, uri.port, use_ssl: true) do |http|
-        response = http.send_request(api_verb, uri, payload, headers)
-      end
-
-      unless response.is_a? Net::HTTPSuccess
-        error_type = response.class.to_s
-          .sub(/^.*::(HTTP)?/, '').gsub(/([A-Z])/, ' \\1').strip
-        errors = JSON.parse(response.body || '{}')['errors']
-        errors &&= errors.map { |i| i['title'] }.join(', ')
-        @status_alert = 'DataCite returned "%s": %s' % [error_type, errors]
-        return false
-      end
+      register_doi_on_datacite(doi, action) or return false
     end
 
     # Update
@@ -373,6 +334,83 @@ module Register::Status
   end
 
   private
+
+  ##
+  # Send the +action+ (:publish, :hide, :republish, or :update) for +doi+ to
+  # DataCite, returning +true+ on success. Otherwise, sets +@status_alert+
+  # and returns +false+.
+  #
+  # Publishing creates the DOI. If DataCite created it but its answer was
+  # lost (e.g., after a timeout), the DOI is updated instead of created
+  # again, so publishing can always be retried
+  def register_doi_on_datacite(doi, action)
+    cite64 = Base64.strict_encode64(RegistersController.render(
+      :cite, format: 'xml', assigns: { register: self }
+    ))
+    attributes = { xml: cite64, url: acc_url(true) }
+    if action == :publish
+      attributes[:event] = 'publish'
+      attributes[:doi]   = doi
+    else
+      attributes[:event] = 'hide' if action == :hide
+      attributes[:event] = 'publish' if action == :republish
+    end
+    created = false
+    if action == :publish
+      lookup = datacite_request('GET', "/#{doi}")
+      created = lookup.is_a?(Net::HTTPNotFound)
+      unless created || lookup.is_a?(Net::HTTPSuccess)
+        return datacite_error(lookup)
+      end
+    end
+    response = datacite_request(
+      created ? 'POST' : 'PUT', created ? '' : "/#{doi}",
+      JSON.generate(data: { type: 'dois', attributes: attributes })
+    )
+
+    response.is_a?(Net::HTTPSuccess) ? true : datacite_error(response)
+  rescue *HasExternalResources.network_errors => e
+    Rails.logger.error("DataCite request for #{doi} failed: #{e.class}: #{e.message}")
+    @status_alert =
+      'DataCite could not be reached or did not respond in time, so the ' \
+      'list was not published. The DOI may have been registered anyway: ' \
+      'publish again to complete it'
+    false
+  end
+
+  ##
+  # Report the DataCite error +response+ in +@status_alert+, with the titles
+  # of the errors listed in its body (if JSON:API), and return +false+
+  def datacite_error(response)
+    error_type = response.class.to_s
+      .sub(/^.*::(HTTP)?/, '').gsub(/([A-Z])/, ' \\1').strip
+    errors =
+      begin
+        JSON.parse(response.body.presence || '{}')['errors']
+      rescue JSON::ParserError, TypeError
+        nil # E.g., an HTML error page from a proxy
+      end
+    errors &&= errors.map { |i| i['title'] }.join(', ')
+    @status_alert = 'DataCite returned "%s": %s' % [error_type, errors]
+    false
+  end
+
+  ##
+  # Send a +verb+ request to the DataCite DOIs API at +path+ (under /dois),
+  # with the JSON:API +payload+ if any, within the time limits of
+  # HasExternalResources.external_http_timeouts
+  def datacite_request(verb, path, payload = nil)
+    datacite = Rails.configuration.datacite
+    uri = URI.parse("#{datacite[:host]}/dois#{path}")
+    cred64 = Base64.strict_encode64("#{datacite[:user]}:#{datacite[:password]}")
+    headers = {
+      'Content-Type' => 'application/vnd.api+json',
+      'Authorization' => "Basic #{cred64}"
+    }
+    HasExternalResources.http_start(uri) do |http|
+      http.send_request(verb, uri, payload, headers)
+    end
+  end
 
   def _search_names_in_text(xnames, names, accession, txt)
     xnames.each { |n, _| xnames[n][0] = true } if txt.index(accession)

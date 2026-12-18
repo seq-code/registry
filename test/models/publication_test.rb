@@ -2,6 +2,8 @@ require 'test_helper'
 require 'minitest/mock'
 
 class PublicationTest < ActiveSupport::TestCase
+  include ExternalHttpHelper
+
   test 'requires a title' do
     p = Publication.new(
       journal_date: Date.new(2020, 1, 1), pub_type: 'journal-article'
@@ -175,5 +177,139 @@ class PublicationTest < ActiveSupport::TestCase
         end
       end
     end
+  end
+
+  test 'DataCite lookups are made within the time limits' do
+    responder = lambda do |req|
+      if req.path.start_with?('/ra/')
+        http_response(Net::HTTPOK, '200', body: [{ RA: 'mEDRA' }].to_json)
+      else
+        http_response(Net::HTTPNotFound, '404')
+      end
+    end
+
+    publication = nil
+    sessions = with_external_http(responder) do
+      publication = Publication.by_doi_datacite('10.1234/missing')
+    end
+
+    assert_equal(%w[api.datacite.org doi.org], sessions.map { |s| s[:host] })
+    assert_external_http_limits(sessions)
+    assert_includes(
+      publication.errors[:doi], 'registered with mEDRA, which is not yet supported'
+    )
+  end
+
+  test 'DataCite lookups do not hang past the deadline' do
+    with_http_deadline(0.2) do
+      with_external_http(->(_req) { sleep(5) }) do
+        assert_raises(Timeout::Error) do
+          Publication.by_doi_datacite('10.1234/slow')
+        end
+      end
+    end
+  end
+
+  # Run the block with CrossRef answered by +status+ and +body+ through
+  # Faraday's test adapter. Returns the request options of each connection
+  # Serrano opened
+  def with_crossref(status, body)
+    connections = []
+    stubs = Faraday::Adapter::Test::Stubs.new do |stub|
+      body = body.to_json unless body.is_a?(String)
+      stub.get(%r{/works}) { [status, {}, body] }
+    end
+    faraday_new = Faraday.method(:new)
+    fake_new = lambda do |*args, **kwargs, &blk|
+      faraday_new.call(*args, **kwargs) do |f|
+        blk&.call(f)
+        f.adapter(:test, stubs)
+      end.tap { |conn| connections << conn.options }
+    end
+    Faraday.stub(:new, fake_new) { yield }
+    connections
+  end
+
+  test 'CrossRef lookups are made within the time limits' do
+    work = { status: 'ok', message: {} }
+    connections = with_crossref(200, work) do
+      assert_nil(Publication.by_doi_crossref('10.1234/x'))
+    end
+
+    limits = HasExternalResources.connection_timeouts
+    assert_equal(1, connections.size)
+    assert_equal(limits[:open_timeout], connections.first.open_timeout)
+    assert_equal(limits[:read_timeout], connections.first.read_timeout)
+    assert_equal(limits[:write_timeout], connections.first.write_timeout)
+  end
+
+  test 'CrossRef lookups of missing DOIs still return nil' do
+    with_crossref(404, 'Resource not found.') do
+      assert_nil(Publication.by_doi_crossref('10.1234/missing'))
+    end
+  end
+
+  test 'CrossRef queries are made within the time limits' do
+    page = { status: 'ok', message: { 'total-results': 0, items: [] } }
+    connections = with_crossref(200, page) do
+      assert_equal([], Publication.query_crossref(query: 'candidatus'))
+    end
+
+    assert_equal(1, connections.size)
+    assert_equal(
+      HasExternalResources.connection_timeouts[:read_timeout],
+      connections.first.read_timeout
+    )
+  end
+
+  test 'CrossRef lookups do not hang past the deadline' do
+    slow = ->(**_args) { sleep(5) }
+    with_http_deadline(0.2) do
+      Serrano.stub(:works, slow) do
+        assert_raises(Timeout::Error) do
+          Publication.by_doi_crossref('10.1234/slow')
+        end
+      end
+    end
+  end
+
+  test 'DOI lookups report CrossRef timeouts as errors' do
+    with_crossref(200, {}) do
+      Serrano.stub(:works, ->(**_args) { raise Faraday::TimeoutError }) do
+        publication = Publication.by_doi('10.1234/slow')
+        assert(publication.new_record?)
+        assert_match(/did not respond in time/, publication.errors[:doi].first)
+      end
+    end
+  end
+
+  test 'DOI lookups report DataCite timeouts as errors' do
+    publication = nil
+    with_crossref(404, 'Resource not found.') do
+      with_http_deadline(0.2) do
+        with_external_http(->(_req) { sleep(5) }) do
+          publication = Publication.by_doi('10.1234/slow')
+        end
+      end
+    end
+
+    assert(publication.new_record?)
+    assert_match(/did not respond in time/, publication.errors[:doi].first)
+  end
+
+  test 'DOI lookups explain missing DOIs if the agency lookup fails' do
+    responder = lambda do |req|
+      raise(Net::OpenTimeout) if req.path.start_with?('/ra/')
+
+      http_response(Net::HTTPNotFound, '404')
+    end
+    publication = nil
+    with_crossref(404, 'Resource not found.') do
+      with_external_http(responder) do
+        publication = Publication.by_doi('10.1234/missing')
+      end
+    end
+
+    assert_equal(['not in CrossRef or DataCite'], publication.errors[:doi])
   end
 end

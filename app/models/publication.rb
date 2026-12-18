@@ -90,19 +90,41 @@ class Publication < ApplicationRecord
       return p if p && !force_update
 
       by_doi_crossref(doi) || by_doi_datacite(doi)
+    rescue *HasExternalResources.network_errors => e
+      # CrossRef or DataCite could not be reached or did not respond in time
+      Rails.logger.warn("DOI lookup for #{doi} failed: #{e.class}: #{e.message}")
+      Publication.new.tap do |i|
+        i.errors.add(
+          :doi,
+          'could not be looked up because CrossRef or DataCite did not ' \
+          'respond in time, please try again later'
+        )
+      end
     end
 
     def by_doi_crossref(doi)
-      works = Serrano.works(ids: doi)
+      works = crossref_works(ids: doi)
       work = works[0].fetch('message', {})
       by_serrano_work(work) if work['DOI']
     rescue Serrano::NotFound
       nil
     end
 
+    # +Serrano.works+ (CrossRef) with the time limits of
+    # HasExternalResources.external_http_timeouts: Serrano passes the
+    # connection timeouts on to Faraday, and the whole call must finish
+    # before the deadline (Faraday::TimeoutError or Timeout::Error otherwise)
+    def crossref_works(**args)
+      HasExternalResources.within_deadline(Serrano.base_url) do
+        Serrano.works(
+          **args, options: HasExternalResources.connection_timeouts
+        )
+      end
+    end
+
     def by_doi_datacite(doi)
       url = 'https://api.datacite.org/dois/%s' % doi
-      res = Net::HTTP.get_response(URI(url))
+      res = HasExternalResources.http_get(url)
       if res.is_a?(Net::HTTPSuccess) && res.body.present?
         p = by_datacite_work(JSON.parse(res.body))
         return p if p
@@ -119,12 +141,13 @@ class Publication < ApplicationRecord
 
     def doi_registration_agency(doi)
       url = 'https://doi.org/ra/%s' % doi
-      res = Net::HTTP.get_response(URI(url))
+      res = HasExternalResources.http_get(url)
       return unless res.is_a?(Net::HTTPSuccess) && res.body.present?
 
       json = JSON.parse(res.body)
       json.is_a?(Array) ? json.dig(0, 'RA') : nil
-    rescue JSON::ParserError
+    rescue JSON::ParserError, *HasExternalResources.network_errors
+      # Only used to explain why the DOI couldn't be found
       nil
     end
 
@@ -216,7 +239,7 @@ class Publication < ApplicationRecord
       query[:offset] ||= 0
 
       loop do
-        works = Serrano.works(**query)
+        works = crossref_works(**query)
 
         unless works['status'] == 'ok'
           raise "#{works['message-type']}: " +

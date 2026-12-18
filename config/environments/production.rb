@@ -51,12 +51,24 @@ Rails.application.configure do
   # Force all access to the app over SSL, use Strict-Transport-Security, and use secure cookies.
   # config.force_ssl = true
 
-  # Use the lowest log level to ensure availability of diagnostic information
-  # when problems arise.
-  config.log_level = :warn
+  # Log level, configurable via RAILS_LOG_LEVEL (debug, info, warn, error).
+  # At :info, every request is logged once on completion, as a JSON line that
+  # includes the path, status, duration and (from log_tags) the request_id
+  config.log_level = ENV.fetch('RAILS_LOG_LEVEL', 'info').to_sym
 
   # Prepend all log lines with the following tags.
   config.log_tags = { request_id: :request_id }
+
+  # Don't log requests for static assets and webpacker packs (only logged at
+  # :debug anyway, as they never reach a controller). This replaces the
+  # filter that rails_semantic_logger sets up for quiet_assets, which only
+  # covers /assets
+  config.after_initialize do
+    root = Regexp.escape(config.relative_url_root.to_s)
+    static = %r{\A/{0,2}#{root}/(assets|packs)/}
+    RailsSemanticLogger::Rack::Logger.logger.filter =
+      ->(log) { log.payload.nil? || log.payload[:path] !~ static }
+  end
 
   # Use a different cache store in production.
   # config.cache_store = :mem_cache_store

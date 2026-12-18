@@ -21,12 +21,17 @@ module SequencingExperiment::ExternalResources
   attr_accessor :external_reuse_metadata_xml
 
   ##
+  # The +sra_accession+ the metadata was last retrieved for in this instance
+  attr_reader :metadata_loaded_for
+
+  ##
   # Execute a programmatic search of the sequencing experiment (or run)
   def reload_metadata!
     self.metadata_xml = nil unless external_reuse_metadata_xml
     external_sra_to_biosample!
     self.queued_external = nil
     self.retrieved_at = DateTime.now
+    @metadata_loaded_for = sra_accession
   end
   alias :reload_source_json! :reload_metadata!
 

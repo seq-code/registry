@@ -393,7 +393,7 @@ class RegistersController < ApplicationController
     respond_to do |format|
       format.html
       format.pdf do
-        render(
+        render_pdf(
           template: 'registers/table.html.erb',
           pdf: "Register List #{@register.acc_url}",
           orientation: 'Landscape',
@@ -409,7 +409,7 @@ class RegistersController < ApplicationController
     respond_to do |format|
       format.html
       format.pdf do
-        render(
+        render_pdf(
           template: 'registers/list.html.erb',
           pdf: "Register List #{@register.acc_url}",
           header: { html: { template: 'layouts/_pdf_header' } },

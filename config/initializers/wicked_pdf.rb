@@ -8,7 +8,16 @@
 #
 # https://github.com/mileszs/wicked_pdf/blob/master/README.md
 
+# wkhtmltopdf has no timeout of its own, and wicked_pdf waits for it without
+# a limit, so a hung render would block a Puma thread forever. Every render
+# goes through bin/wkhtmltopdf-timeout instead, which kills it after
+# WKHTMLTOPDF_TIMEOUT seconds (default 60). The wrapper runs the gem's
+# launcher, which in turn execs the platform binary.
+ENV['WKHTMLTOPDF_REAL_EXE'] ||= Gem.bin_path('wkhtmltopdf-binary', 'wkhtmltopdf')
+
 WickedPdf.configure do |c|
+  c.exe_path = Rails.root.join('bin', 'wkhtmltopdf-timeout').to_s
+
   # Path to the wkhtmltopdf executable: This usually isn't needed if using
   # one of the wkhtmltopdf-binary family of gems.
   # exe_path: '/usr/local/bin/wkhtmltopdf',

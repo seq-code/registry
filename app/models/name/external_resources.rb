@@ -55,7 +55,12 @@ module Name::ExternalResources
 
     # Return parsed cached response or nil
     if external_json(service)
-      update_column(:queued_external, nil) if queued_for_external_resources
+      # While making external requests (in +NameExternalResourcesJob+), the
+      # flag is cleared by the job's final save instead: writing here would
+      # open a transaction in the middle of the external requests
+      if queued_for_external_resources && !make_external_requests
+        update_column(:queued_external, nil)
+      end
       @external_hash[service] = JSON.parse(
         external_json(service), symbolize_names: true
       )

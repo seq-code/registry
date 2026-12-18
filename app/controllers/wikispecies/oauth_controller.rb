@@ -20,7 +20,12 @@ class Wikispecies::OauthController < ApplicationController
   end
 
   def callback
-    if params[:state] != session.delete(:wikispecies_oauth_state)
+    # Only answers to an authorization started by this user (in this session)
+    # are accepted, so nobody else can link their account to this one
+    expected = session.delete(:wikispecies_oauth_state)
+    state = params[:state]
+    unless expected.present? && state.is_a?(String) &&
+           ActiveSupport::SecurityUtils.secure_compare(state, expected)
       redirect_to(
         edit_user_registration_path,
         alert: 'Invalid OAuth state'
@@ -41,6 +46,14 @@ class Wikispecies::OauthController < ApplicationController
 
     redirect_to(
       dashboard_path, notice: "Connected to Wikispecies as #{username}"
+    )
+  rescue *HasExternalResources.network_errors => e
+    # Wikimedia could not be reached or did not respond in time (see
+    # HasExternalResources.external_http_timeouts); nothing is saved
+    logger.warn("Wikispecies OAuth callback failed: #{e.class}: #{e.message}")
+    redirect_to(
+      edit_user_registration_path,
+      alert: 'Wikispecies did not respond in time, please try connecting again'
     )
   end
 
@@ -64,7 +77,7 @@ class Wikispecies::OauthController < ApplicationController
       client_secret:
         Rails.application.credentials.dig(:wikimedia, :client_secret)
     )
-    res = Net::HTTP.start(uri.host, uri.port, use_ssl: true) do |http|
+    res = HasExternalResources.http_start(uri) do |http|
       http.request(req)
     end
     JSON.parse(res.body)
@@ -80,7 +93,7 @@ class Wikispecies::OauthController < ApplicationController
     )
     req = Net::HTTP::Get.new(uri)
     req['Authorization'] = "Bearer #{access_token}"
-    res = Net::HTTP.start(uri.host, uri.port, use_ssl: true) do |http|
+    res = HasExternalResources.http_start(uri) do |http|
       http.request(req)
     end
     JSON.parse(res.body).dig('query', 'userinfo', 'name')

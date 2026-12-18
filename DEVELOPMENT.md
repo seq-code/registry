@@ -66,6 +66,48 @@ The ownership replacement is needed because production objects belong to the
 
 External API's are disabled in development per default. Enable with `ALLOW_EXTERNAL_APIS=true bin/rails`.
 
+### Time limits and logging
+
+These environment variables keep slow work from tying up Puma's threads
+(defaults in parentheses):
+
+* `RAILS_MAX_THREADS` (5): Puma threads, and the size of the database
+  connection pool.
+* `WKHTMLTOPDF_TIMEOUT` (60): seconds before a PDF render is killed (see
+  `bin/wkhtmltopdf-timeout`, which needs `timeout` from GNU coreutils; on macOS
+  it falls back to `gtimeout`, or to no limit). A killed render answers 503.
+* `EXTERNAL_HTTP_OPEN_TIMEOUT` (3), `EXTERNAL_HTTP_READ_TIMEOUT` (8),
+  `EXTERNAL_HTTP_WRITE_TIMEOUT` (8) and `EXTERNAL_HTTP_DEADLINE` (15): seconds
+  for requests to external services (NCBI, EBI, GBIF, ITIS, IRMNG, StrainInfo,
+  Wikispecies).
+* `RAILS_LOG_LEVEL` (info): production log level. At `info`, each request
+  logs one JSON line with its path, status, duration and request_id.
+
+`GET /healthz` answers `ok` without touching the database, for container
+healthchecks.
+
+## Diagnosing a stuck server
+
+Puma's control server (see `config/puma.rb`) listens on the Unix socket
+`tmp/pumactl.sock`, relative to the app root. From the app root, on the same
+host or in the same container:
+
+```bash
+# Thread pool usage: `running`, `pool_capacity` (idle threads) and `backlog`
+bundle exec pumactl -C unix://tmp/pumactl.sock stats
+
+# What every thread is doing right now (JSON, one entry per thread)
+bundle exec pumactl -C unix://tmp/pumactl.sock thread-backtraces
+```
+
+If all threads are stuck in a database call, check for long transactions in
+Postgres:
+
+```sql
+SELECT pid, state, now() - xact_start AS age, left(query, 80)
+FROM pg_stat_activity WHERE state <> 'idle' ORDER BY age DESC;
+```
+
 ## Tag curation
 
 ### Review `trait` accepted through `chemonym`

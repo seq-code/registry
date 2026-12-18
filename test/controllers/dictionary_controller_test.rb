@@ -117,4 +117,47 @@ class DictionaryControllerTest < ActionDispatch::IntegrationTest
     assert_response(:bad_gateway)
     assert_equal('External APIs are disabled', response.parsed_body['error'])
   end
+
+  test 'requests Perseus within the shared time limits' do
+    ok = perseus_response(Net::HTTPOK, '200', '<analyses/>')
+    opts = nil
+    start = lambda do |*_args, **kwargs|
+      opts = kwargs
+      ok
+    end
+    Rails.stub(:cache, ActiveSupport::Cache::MemoryStore.new) do
+      Rails.configuration.stub(:bypass_external_apis, false) do
+        Net::HTTP.stub(:start, start) do
+          get(dictionary_url('xmlmorph'), params: XMLMORPH, xhr: true)
+        end
+      end
+    end
+
+    assert_response(:success)
+    limits = HasExternalResources.external_http_timeouts
+    assert_equal(
+      limits.slice(:open_timeout, :read_timeout, :write_timeout),
+      opts.slice(:open_timeout, :read_timeout, :write_timeout)
+    )
+    assert(opts[:use_ssl])
+  end
+
+  test 'reports requests over the deadline as timeouts' do
+    ENV['EXTERNAL_HTTP_DEADLINE'] = '0.2'
+    slow = lambda do |*_args, **_opts|
+      sleep(5)
+    end
+    Rails.stub(:cache, ActiveSupport::Cache::MemoryStore.new) do
+      Rails.configuration.stub(:bypass_external_apis, false) do
+        Net::HTTP.stub(:start, slow) do
+          get(dictionary_url('xmlmorph'), params: XMLMORPH, xhr: true)
+        end
+      end
+    end
+
+    assert_response(:bad_gateway)
+    assert_match('did not respond in time', response.parsed_body['error'])
+  ensure
+    ENV.delete('EXTERNAL_HTTP_DEADLINE')
+  end
 end
