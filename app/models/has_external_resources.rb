@@ -39,25 +39,54 @@ module HasExternalResources
     'SeqCodeRegistry/1.0 (https://registry.seqco.de; seqcode@bio.aau.dk)'
 
   ##
+  # Time limits (in seconds) for external requests, configurable via ENV:
+  # - EXTERNAL_HTTP_OPEN_TIMEOUT: to open the connection (default 3)
+  # - EXTERNAL_HTTP_READ_TIMEOUT: for each read from the socket (default 8)
+  # - EXTERNAL_HTTP_WRITE_TIMEOUT: for each write to the socket (default 8)
+  # - EXTERNAL_HTTP_DEADLINE: for the whole request, including DNS lookup
+  #   and slow-but-steady responses that never trip the read timeout
+  #   (default 15)
+  def self.external_http_timeouts
+    {
+      open_timeout: ENV.fetch('EXTERNAL_HTTP_OPEN_TIMEOUT', 3).to_f,
+      read_timeout: ENV.fetch('EXTERNAL_HTTP_READ_TIMEOUT', 8).to_f,
+      write_timeout: ENV.fetch('EXTERNAL_HTTP_WRITE_TIMEOUT', 8).to_f,
+      deadline: ENV.fetch('EXTERNAL_HTTP_DEADLINE', 15).to_f
+    }
+  end
+
+  ##
   # Generate a request to the external +uri+, and return the response, or
-  # +nil+ if the request couldn't be completed (fails silently)
+  # +nil+ if the request couldn't be completed (fails silently), including
+  # when it runs over the time limits in +external_http_timeouts+
   def external_response(uri)
     return if Rails.configuration.bypass_external_apis
 
     require 'uri'
     require 'net/http'
+    require 'timeout'
 
     ephemeral_report << "Request: #{uri}"
-    res = Net::HTTP.get_response(
-      URI(uri), 'User-Agent' => EXTERNAL_USER_AGENT
-    )
+    url = URI(uri)
+    limits = HasExternalResources.external_http_timeouts
+    res = Timeout.timeout(limits[:deadline]) do
+      Net::HTTP.start(
+        url.host, url.port, use_ssl: url.scheme == 'https',
+        **limits.slice(:open_timeout, :read_timeout, :write_timeout)
+      ) do |http|
+        http.request(
+          Net::HTTP::Get.new(url, 'User-Agent' => EXTERNAL_USER_AGENT)
+        )
+      end
+    end
     unless res.is_a?(Net::HTTPSuccess)
       msg = "External Request #{uri} returned #{res}"
       Rails.logger.error(msg)
       ephemeral_report.error(msg)
     end
     res
-  rescue
+  rescue StandardError => e
+    Rails.logger.warn("External Request #{uri} failed: #{e.class}: #{e.message}")
     nil
   end
 

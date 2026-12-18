@@ -68,21 +68,70 @@ class Name::WikiTest < ActiveSupport::TestCase
     end
   end
 
+  # Stand in for Net::HTTP.start while running the block, yielding an HTTP
+  # session whose requests are answered by +responder+ (a callable taking
+  # the request); the arguments of the call are kept in +@http_start+
+  def with_http(responder)
+    test = self
+    http = Object.new
+    http.define_singleton_method(:request) { |req| responder.call(req) }
+    start = lambda do |host, port, **opts, &session|
+      test.instance_variable_set(:@http_start, [host, port, opts])
+      session.call(http)
+    end
+    Rails.configuration.stub(:bypass_external_apis, false) do
+      Net::HTTP.stub(:start, start) { yield }
+    end
+  end
+
   test 'external requests identify the Registry in the user agent' do
-    headers = nil
-    get_response = lambda do |_uri, request_headers|
-      headers = request_headers
+    request = nil
+    responder = lambda do |req|
+      request = req
       response(Net::HTTPOK, '200')
     end
 
-    Rails.configuration.stub(:bypass_external_apis, false) do
-      Net::HTTP.stub(:get_response, get_response) do
-        @name.external_response('https://species.wikimedia.org/wiki/X')
-      end
+    with_http(responder) do
+      @name.external_response('https://species.wikimedia.org/wiki/X?a=1')
     end
 
     assert_equal(
-      HasExternalResources::EXTERNAL_USER_AGENT, headers['User-Agent']
+      HasExternalResources::EXTERNAL_USER_AGENT, request['User-Agent']
     )
+    assert_equal('/wiki/X?a=1', request.path)
+  end
+
+  test 'external requests use connection timeouts and TLS for https' do
+    with_http(->(_req) { response(Net::HTTPOK, '200') }) do
+      @name.external_response('https://api.gbif.org/v1/species?name=X')
+    end
+
+    host, port, opts = @http_start
+    assert_equal(['api.gbif.org', 443], [host, port])
+    assert(opts[:use_ssl])
+    assert_equal(3.0, opts[:open_timeout])
+    assert_equal(8.0, opts[:read_timeout])
+    assert_equal(8.0, opts[:write_timeout])
+  end
+
+  test 'external requests over the deadline fail silently' do
+    ENV['EXTERNAL_HTTP_DEADLINE'] = '0.2'
+    res = :not_called
+    with_http(->(_req) { sleep(5) }) do
+      res = @name.external_response('https://www.itis.gov/slow')
+    end
+
+    assert_nil(res)
+  ensure
+    ENV.delete('EXTERNAL_HTTP_DEADLINE')
+  end
+
+  test 'external requests that fail to connect return nil' do
+    res = :not_called
+    with_http(->(_req) { raise Net::OpenTimeout }) do
+      res = @name.external_response('https://www.irmng.org/down')
+    end
+
+    assert_nil(res)
   end
 end
