@@ -56,33 +56,90 @@ module HasExternalResources
   end
 
   ##
+  # Open an HTTP session to the host of +uri+ (a String or URI) and yield it,
+  # like +Net::HTTP.start+, but within the time limits of
+  # +external_http_timeouts+: the session uses the open, read and write
+  # timeouts, and the whole call raises a +Timeout::Error+ once it runs past
+  # the deadline (as do the open, read and write timeouts, which are
+  # subclasses of it). Use it for every outbound request, so a slow service
+  # can never hold a Puma thread indefinitely. Errors are not handled here
+  def self.http_start(uri, &block)
+    require 'uri'
+    require 'net/http'
+
+    url = URI(uri)
+    within_deadline(url) do
+      Net::HTTP.start(
+        url.host, url.port, use_ssl: url.scheme == 'https',
+        **connection_timeouts, &block
+      )
+    end
+  end
+
+  ##
+  # Errors raised when an external service can't be reached, doesn't answer
+  # within the limits of +external_http_timeouts+ (Timeout::Error and its
+  # Net:: subclasses), or breaks the connection, through Net::HTTP, HTTParty
+  # or Faraday (Serrano). To be rescued by callers that must recover from
+  # them, as in <tt>rescue *HasExternalResources.network_errors</tt>
+  def self.network_errors
+    require 'timeout'
+    require 'net/http'
+    require 'openssl'
+
+    [
+      Timeout::Error, SocketError, SystemCallError, IOError,
+      OpenSSL::SSL::SSLError, Net::ProtocolError, Net::HTTPBadResponse,
+      (Faraday::Error if defined?(Faraday::Error))
+    ].compact
+  end
+
+  ##
+  # The open, read and write timeouts of +external_http_timeouts+, as taken
+  # by +Net::HTTP.start+, HTTParty, and Faraday's request options (Serrano)
+  def self.connection_timeouts
+    external_http_timeouts.slice(:open_timeout, :read_timeout, :write_timeout)
+  end
+
+  ##
+  # Run the block, an external request to +uri+ made through a client that
+  # already applies +connection_timeouts+, raising a +Timeout::Error+ once it
+  # runs past the deadline of +external_http_timeouts+. Warns if a DB
+  # transaction is open. Errors are not handled here
+  def self.within_deadline(uri)
+    require 'timeout'
+
+    if ActiveRecord::Base.connection.transaction_open? && !Rails.env.test?
+      # A slow service would keep the transaction (and its locks) open
+      Rails.logger.warn("External Request #{uri} made inside a DB transaction")
+    end
+    Timeout.timeout(external_http_timeouts[:deadline]) { yield }
+  end
+
+  ##
+  # Send a GET request to +uri+ identified with +EXTERNAL_USER_AGENT+ (plus
+  # any other +headers+) through +http_start+, and return the response.
+  # Errors are not handled here
+  def self.http_get(uri, headers = {})
+    url = URI(uri)
+    http_start(url) do |http|
+      http.request(
+        Net::HTTP::Get.new(
+          url, { 'User-Agent' => EXTERNAL_USER_AGENT }.merge(headers)
+        )
+      )
+    end
+  end
+
+  ##
   # Generate a request to the external +uri+, and return the response, or
   # +nil+ if the request couldn't be completed (fails silently), including
   # when it runs over the time limits in +external_http_timeouts+
   def external_response(uri)
     return if Rails.configuration.bypass_external_apis
 
-    require 'uri'
-    require 'net/http'
-    require 'timeout'
-
     ephemeral_report << "Request: #{uri}"
-    if ActiveRecord::Base.connection.transaction_open? && !Rails.env.test?
-      # A slow service would keep the transaction (and its locks) open
-      Rails.logger.warn("External Request #{uri} made inside a DB transaction")
-    end
-    url = URI(uri)
-    limits = HasExternalResources.external_http_timeouts
-    res = Timeout.timeout(limits[:deadline]) do
-      Net::HTTP.start(
-        url.host, url.port, use_ssl: url.scheme == 'https',
-        **limits.slice(:open_timeout, :read_timeout, :write_timeout)
-      ) do |http|
-        http.request(
-          Net::HTTP::Get.new(url, 'User-Agent' => EXTERNAL_USER_AGENT)
-        )
-      end
-    end
+    res = HasExternalResources.http_get(uri)
     unless res.is_a?(Net::HTTPSuccess)
       msg = "External Request #{uri} returned #{res}"
       Rails.logger.error(msg)
