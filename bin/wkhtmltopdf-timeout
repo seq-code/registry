@@ -1,0 +1,38 @@
+#!/bin/sh
+# Run wkhtmltopdf with a hard time limit, so a hung render can never keep a
+# Puma thread busy forever (wicked_pdf itself has no timeout).
+#
+# - WKHTMLTOPDF_TIMEOUT: seconds before SIGTERM (default 60); SIGKILL follows
+#   5 seconds later if the process is still alive
+# - WKHTMLTOPDF_REAL_EXE: the actual wkhtmltopdf executable (set by
+#   config/initializers/wicked_pdf.rb from the wkhtmltopdf-binary gem)
+#
+# On timeout, the output file (the last argument) is truncated so wicked_pdf
+# raises "PDF could not be generated" instead of serving a partial PDF.
+
+real_exe="${WKHTMLTOPDF_REAL_EXE:-wkhtmltopdf}"
+limit="${WKHTMLTOPDF_TIMEOUT:-60}"
+
+if command -v timeout >/dev/null 2>&1; then
+  timeout_cmd=timeout
+elif command -v gtimeout >/dev/null 2>&1; then
+  timeout_cmd=gtimeout # macOS with coreutils from Homebrew
+else
+  echo "wkhtmltopdf-timeout: 'timeout' not found, running without limit" >&2
+  exec "$real_exe" "$@"
+fi
+
+"$timeout_cmd" -k 5 "$limit" "$real_exe" "$@"
+status=$?
+
+# 124: timed out (SIGTERM worked); 137: had to be killed (SIGKILL)
+if [ "$status" -eq 124 ] || [ "$status" -eq 137 ]; then
+  echo "wkhtmltopdf-timeout: wkhtmltopdf killed after ${limit}s" >&2
+  for output; do :; done
+  case "$output" in
+    -*|'') ;;
+    *) [ -f "$output" ] && : > "$output" ;;
+  esac
+fi
+
+exit "$status"

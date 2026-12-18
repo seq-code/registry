@@ -13,6 +13,26 @@ class ApplicationController < ActionController::Base
     raise
   end
 
+  ##
+  # Render a PDF through wicked_pdf with +options+ (as for +render+). If
+  # wkhtmltopdf fails or is killed for taking too long (see
+  # bin/wkhtmltopdf-timeout), answer 503 with a short message instead of a
+  # generic error page
+  def render_pdf(**options)
+    render(**options)
+  rescue RuntimeError => e
+    # wicked_pdf reports every wkhtmltopdf failure as a RuntimeError with
+    # this prefix; anything else is not ours to handle
+    raise unless e.message.start_with?('Failed to execute')
+
+    logger.error("PDF rendering failed for #{request.path}: #{e.message}")
+    response.set_header('Retry-After', '60')
+    render(
+      plain: 'The PDF could not be generated right now, please try again later',
+      status: :service_unavailable, content_type: 'text/plain'
+    )
+  end
+
   @@search_obj = {
     publications: [
       Publication, %i[title doi journal abstract journal_date], {

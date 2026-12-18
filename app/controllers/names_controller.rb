@@ -205,7 +205,7 @@ class NamesController < ApplicationController
       format.json
       format.pdf do
         response.set_header('Link', '<%s>; rel="canonical"' % url_for(@name))
-        render(
+        render_pdf(
           template: 'names/show_pdf.html.erb',
           pdf: "#{@name.name} | SeqCode Registry",
           header: { html: { template: 'layouts/_pdf_header' } },
