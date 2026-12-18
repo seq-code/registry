@@ -303,7 +303,7 @@ module ApplicationHelper
     opts[:data] ||= {}
     opts[:data][:toggle] = 'modal'
     opts[:data][:target] = "##{id}"
-    opts[:tag] ||= :span
+    opts[:tag] ||= :button
     opts.merge!(type: '', class: '', tag: :a, href: '#') if opts[:as_anchor]
     opts[:href] ||= '#' if opts[:tag] == :a
     content_tag(opts.delete(:tag), opts) { yield }
@@ -311,11 +311,16 @@ module ApplicationHelper
 
   def help_message(title = '', opts = {})
     id = modal(title) { yield }
-    help_button(id, opts)
+    help_button(id, help_label(title, opts))
+  end
+
+  # Names an icon-only help button after its topic
+  def help_label(title, opts)
+    opts[:text] ? opts : opts.merge(aria: { label: "Help: #{title}" })
   end
 
   def help_button(id, opts = {})
-    opts[:class] ||= ''
+    opts[:class] ||= 'btn-plain'
     opts[:icon]  ||= 'question-circle'
     modal_button(id, opts) do
       content_tag(:b, opts[:text], class: 'text-info') +
@@ -333,7 +338,7 @@ module ApplicationHelper
     )
     id = modal(title, new_opts)
     if opts[:as_help]
-      help_button(id, opts)
+      help_button(id, help_label(title, opts))
     else
       modal_button(id, class: 'btn btn-info') do
         fa_icon('question-circle', class: 'mr-2') + title

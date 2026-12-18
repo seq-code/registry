@@ -117,6 +117,13 @@ trix-editor {
   text-decoration: underline dotted theme-color(secondary);
 }
 
+// A button that looks like the text or icon it wraps, for triggers inside
+// running text (Bootstrap's Reboot already inherits the font's family and size)
+.btn-plain {
+  @extend .border-0, .p-0, .bg-transparent, .text-left;
+  font-weight: inherit;
+}
+
 /* Header Bar */
 .bg-dark-ce, .bg-vdark-ce {
   a {
