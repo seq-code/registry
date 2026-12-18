@@ -47,4 +47,54 @@ class HasExternalResourcesTest < ActiveSupport::TestCase
     assert_equal(HasExternalResources::EXTERNAL_USER_AGENT, req['User-Agent'])
     assert_equal('application/json', req['Accept'])
   end
+
+  test 'transaction_open? reports the transaction of the current thread' do
+    # Each test runs in a transaction
+    assert(HasExternalResources.transaction_open?)
+  end
+
+  test 'transaction_open? never checks out a connection' do
+    check_out = ->(*) { flunk('A connection was checked out') }
+    pool = ActiveRecord::Base.connection_pool
+    ActiveRecord::Base.stub(:connection, check_out) do
+      # A thread without a connection
+      pool.stub(:active_connection?, nil) do
+        assert_equal(false, HasExternalResources.transaction_open?)
+      end
+      # The database is unavailable
+      no_db = ->(*) { raise(ActiveRecord::ConnectionNotEstablished) }
+      pool.stub(:active_connection?, no_db) do
+        assert_equal(false, HasExternalResources.transaction_open?)
+      end
+    end
+  end
+
+  test 'requests do not need a database connection' do
+    no_db = ->(*) { raise(ActiveRecord::ConnectionTimeoutError) }
+    production = ActiveSupport::EnvironmentInquirer.new('production')
+    Rails.stub(:env, production) do
+      ActiveRecord::Base.stub(:connection, no_db) do
+        ActiveRecord::Base.connection_pool.stub(:active_connection?, nil) do
+          assert_equal(
+            :requested, HasExternalResources.within_deadline('x') { :requested }
+          )
+        end
+      end
+    end
+  end
+
+  test 'requests inside a transaction are logged outside tests' do
+    production = ActiveSupport::EnvironmentInquirer.new('production')
+    logged = []
+    Rails.stub(:env, production) do
+      Rails.logger.stub(:warn, ->(msg) { logged << msg }) do
+        HasExternalResources.within_deadline('https://example.org/') { 1 }
+      end
+    end
+
+    assert_equal(
+      ['External Request https://example.org/ made inside a DB transaction'],
+      logged
+    )
+  end
 end

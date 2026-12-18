@@ -109,11 +109,26 @@ module HasExternalResources
   def self.within_deadline(uri)
     require 'timeout'
 
-    if ActiveRecord::Base.connection.transaction_open? && !Rails.env.test?
+    if !Rails.env.test? && transaction_open?
       # A slow service would keep the transaction (and its locks) open
       Rails.logger.warn("External Request #{uri} made inside a DB transaction")
     end
     Timeout.timeout(external_http_timeouts[:deadline]) { yield }
+  end
+
+  ##
+  # Does the current thread have a DB transaction open? Only looks at the
+  # connection the thread already holds, if any: it never checks one out
+  # from the pool (which could wait for one, or fail if the database is
+  # unavailable), and never raises
+  def self.transaction_open?
+    pool = ActiveRecord::Base.connection_pool
+    # The connection in Rails 6.1, +true+ or +false+ from Rails 7.2
+    conn = pool.active_connection?
+    conn = pool.active_connection if conn == true
+    conn ? conn.transaction_open? : false
+  rescue StandardError
+    false
   end
 
   ##
