@@ -96,24 +96,29 @@ module HasExternalResources
 
   ##
   # The open, read and write timeouts of +external_http_timeouts+, as taken
-  # by +Net::HTTP.start+, HTTParty, and Faraday's request options (Serrano)
-  def self.connection_timeouts
-    external_http_timeouts.slice(:open_timeout, :read_timeout, :write_timeout)
+  # by +Net::HTTP.start+, HTTParty, and Faraday's request options (Serrano).
+  # Pass +overrides+ only for services known to need other limits, outside
+  # of web requests (e.g., +read_timeout: 65+)
+  def self.connection_timeouts(**overrides)
+    external_http_timeouts
+      .slice(:open_timeout, :read_timeout, :write_timeout)
+      .merge(overrides)
   end
 
   ##
   # Run the block, an external request to +uri+ made through a client that
   # already applies +connection_timeouts+, raising a +Timeout::Error+ once it
-  # runs past the deadline of +external_http_timeouts+. Warns if a DB
-  # transaction is open. Errors are not handled here
-  def self.within_deadline(uri)
+  # runs past the +deadline+ (in seconds; by default, the one of
+  # +external_http_timeouts+). Warns if a DB transaction is open. Errors are
+  # not handled here
+  def self.within_deadline(uri, deadline: nil)
     require 'timeout'
 
     if !Rails.env.test? && transaction_open?
       # A slow service would keep the transaction (and its locks) open
       Rails.logger.warn("External Request #{uri} made inside a DB transaction")
     end
-    Timeout.timeout(external_http_timeouts[:deadline]) { yield }
+    Timeout.timeout(deadline || external_http_timeouts[:deadline]) { yield }
   end
 
   ##

@@ -46,15 +46,25 @@ class WikidataClient
     res
   end
 
+  # The Wikidata Query Service runs SPARQL queries for up to 60 seconds, so
+  # they get longer time limits than other requests (this client only runs
+  # in rake tasks, never in web requests)
+  SPARQL_READ_TIMEOUT = 65
+  SPARQL_DEADLINE = 75
+
   ##
   # Send the HTTParty +verb+ request to +url+ with +options+, within the time
   # limits of HasExternalResources.external_http_timeouts (raising a
-  # Timeout::Error or one of its Net:: subclasses when they run out)
-  def request(verb, url, options)
-    HasExternalResources.within_deadline(url) do
-      HTTParty.send(
-        verb, url, options.merge(HasExternalResources.connection_timeouts)
-      )
+  # Timeout::Error or one of its Net:: subclasses when they run out). With
+  # +sparql+, use the longer limits of SPARQL queries instead
+  def request(verb, url, options, sparql: false)
+    timeouts =
+      sparql ?
+        HasExternalResources.connection_timeouts(read_timeout: SPARQL_READ_TIMEOUT) :
+        HasExternalResources.connection_timeouts
+    deadline = SPARQL_DEADLINE if sparql
+    HasExternalResources.within_deadline(url, deadline: deadline) do
+      HTTParty.send(verb, url, options.merge(timeouts))
     end
   end
 
@@ -174,10 +184,10 @@ class WikidataClient
     res = nil
     3.times do |attempt|
       begin
-        res = request(:get, url, headers: {
+        res = request(:get, url, { headers: {
           'Accept'     => 'application/sparql-results+json',
           'User-Agent' => user_agent
-        })
+        } }, sparql: true)
       rescue *HasExternalResources.network_errors => e
         # Slow or unreachable (e.g., an uncached query running past the time
         # limits): retry like a temporary failure, and give up after the last

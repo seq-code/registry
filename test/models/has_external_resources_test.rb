@@ -97,4 +97,23 @@ class HasExternalResourcesTest < ActiveSupport::TestCase
       logged
     )
   end
+
+  test 'within_deadline accepts a longer deadline' do
+    with_http_deadline(0.1) do
+      assert_equal(
+        :done,
+        HasExternalResources.within_deadline('x', deadline: 2) { sleep(0.3); :done }
+      )
+      assert_raises(Timeout::Error) do
+        HasExternalResources.within_deadline('x') { sleep(0.3) }
+      end
+    end
+  end
+
+  test 'connection_timeouts accepts overrides' do
+    assert_equal(
+      { open_timeout: 3.0, read_timeout: 65, write_timeout: 8.0 },
+      HasExternalResources.connection_timeouts(read_timeout: 65)
+    )
+  end
 end

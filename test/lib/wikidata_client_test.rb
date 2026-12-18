@@ -58,7 +58,12 @@ class WikidataClientTest < ActiveSupport::TestCase
       assert_equal('Q42', @client.find_taxon_entity('Escherichia coli', 'species'))
     end
 
-    assert_limits(calls)
+    options = calls.first.last
+    assert_equal(WikidataClient::SPARQL_READ_TIMEOUT, options[:read_timeout])
+    assert_equal(
+      HasExternalResources.connection_timeouts.except(:read_timeout),
+      options.slice(:open_timeout, :write_timeout)
+    )
     assert_match(%r{\Ahttps://query\.wikidata\.org/sparql}, calls.first.first)
   end
 
@@ -106,5 +111,21 @@ class WikidataClientTest < ActiveSupport::TestCase
     end
 
     assert_equal(3, calls.size)
+  end
+
+  test 'SPARQL queries may run past the deadline of other requests' do
+    results = { results: { bindings: [] } }
+    slow = lambda do
+      sleep(0.5)
+      party_response(results)
+    end
+
+    with_http_deadline(0.2) do
+      with_httparty(:get, slow) do
+        assert_nil(@client.find_taxon_entity('Escherichia coli', 'species'))
+        # But not other API requests
+        assert_raises(Timeout::Error) { @client.fetch_csrf_token }
+      end
+    end
   end
 end
