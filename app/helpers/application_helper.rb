@@ -305,6 +305,7 @@ module ApplicationHelper
     opts[:data][:target] = "##{id}"
     opts[:tag] ||= :span
     opts.merge!(type: '', class: '', tag: :a, href: '#') if opts[:as_anchor]
+    opts[:href] ||= '#' if opts[:tag] == :a
     content_tag(opts.delete(:tag), opts) { yield }
   end
 
