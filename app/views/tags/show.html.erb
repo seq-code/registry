@@ -9,49 +9,51 @@
 <h1><%= tag_badge(@tag, link: false) %></h1>
 <hr/>
 
-<dl class="main-section name-details">
+<section class="main-section name-details mb-3">
   <h2><%= fa_icon('tag', class: 'float-right') %> Definition</h2>
 
-  <dt><%= fa_icon('code') %> Slug</dt>
-  <dd><code><%= @tag.slug %></code></dd>
+  <dl class="mb-0">
+    <dt><%= fa_icon('code') %> Slug</dt>
+    <dd><code><%= @tag.slug %></code></dd>
 
-  <% if @tag.description? %>
-    <dt><%= fa_icon('align-left') %> Description</dt>
-    <dd><%= @tag.description %></dd>
-  <% end %>
+    <% if @tag.description? %>
+      <dt><%= fa_icon('align-left') %> Description</dt>
+      <dd><%= @tag.description %></dd>
+    <% end %>
 
-  <% if @tag.parent %>
-    <dt><%= fa_icon('level-up-alt') %> Umbrella tag</dt>
-    <dd><%= tag_badge(@tag.parent) %></dd>
-  <% end %>
+    <% if @tag.parent %>
+      <dt><%= fa_icon('level-up-alt') %> Umbrella tag</dt>
+      <dd><%= tag_badge(@tag.parent) %></dd>
+    <% end %>
 
-  <% if @child_tags.any? %>
-    <dt><%= fa_icon('sitemap') %> Sub-tags</dt>
-    <dd>
-      <% @child_tags.each do |child| %>
-        <%= tag_badge(child) %>
-      <% end %>
-    </dd>
-  <% end %>
+    <% if @child_tags.any? %>
+      <dt><%= fa_icon('sitemap') %> Sub-tags</dt>
+      <dd>
+        <% @child_tags.each do |child| %>
+          <%= tag_badge(child) %>
+        <% end %>
+      </dd>
+    <% end %>
 
-  <% if @implied_tags.any? %>
-    <dt><%= fa_icon('arrow-right') %> Implies</dt>
-    <dd>
-      <% @implied_tags.each do |implied| %>
-        <%= tag_badge(implied) %>
-      <% end %>
-    </dd>
-  <% end %>
+    <% if @implied_tags.any? %>
+      <dt><%= fa_icon('arrow-right') %> Implies</dt>
+      <dd>
+        <% @implied_tags.each do |implied| %>
+          <%= tag_badge(implied) %>
+        <% end %>
+      </dd>
+    <% end %>
 
-  <% if @implying_tags.any? %>
-    <dt><%= fa_icon('arrow-left') %> Implied by</dt>
-    <dd>
-      <% @implying_tags.each do |implying| %>
-        <%= tag_badge(implying) %>
-      <% end %>
-    </dd>
-  <% end %>
-</dl>
+    <% if @implying_tags.any? %>
+      <dt><%= fa_icon('arrow-left') %> Implied by</dt>
+      <dd>
+        <% @implying_tags.each do |implying| %>
+          <%= tag_badge(implying) %>
+        <% end %>
+      </dd>
+    <% end %>
+  </dl>
+</section>
 
 <h2>
   Names

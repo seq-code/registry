@@ -1,7 +1,7 @@
 <% if current_curator? %>
-  <dl name="curator" class="main-section name-details actions-section">
+  <section name="curator" class="main-section name-details actions-section mb-3">
     <h2>Curator Actions</h2>
-    <dd class="pt-2">
+    <div class="actions-body pt-2">
       <% if @name.validated? %>
         <%= link_to(
               edit_links_name_url(@name),
@@ -129,6 +129,6 @@
       <% end %>
       &raquo; Soft-remove this name and redirect to a different entry
       <hr/>
-    </dd>
-  </dl>
+    </div>
+  </section>
 <% end %>

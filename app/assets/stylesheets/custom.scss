@@ -362,13 +362,23 @@ nav.navbar {
       color: theme-color-level(light, 2);
     }
   }
-  & > dt, & > dd {
+  & > dt, & > dd, & > dl > dt, & > dl > dd, & > .actions-body {
     padding-right: 0.25rem;
+  }
+  // Action panels hold their buttons in .actions-body blocks, laid out like
+  // the definition descriptions they replace
+  & > .actions-body {
+    margin-left: 2em;
+    margin-bottom: 0.5rem;
+    ul {
+      margin-bottom: 0;
+      padding-left: 1rem;
+    }
   }
 }
 
 @include media-breakpoint-down(sm) {
-  .actions-section dd .btn, .btn-action {
+  .actions-section dd .btn, .actions-section .actions-body .btn, .btn-action {
     display: block !important;
     margin-top: 1em;
   }

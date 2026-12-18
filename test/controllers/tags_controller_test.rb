@@ -80,18 +80,18 @@ class TagsControllerTest < ActionDispatch::IntegrationTest
   test 'show has a titled definition box' do
     get tag_url(@tag)
 
-    assert_select 'dl.main-section h2', text: /Definition/
-    assert_select 'dl.main-section h2 i.float-right'
+    assert_select 'section.main-section h2', text: /Definition/
+    assert_select 'section.main-section h2 i.float-right'
   end
 
   test 'index has a new tag curator action for curators only' do
     get tags_url
-    assert_select 'dl[name=curator]', count: 0
+    assert_select 'section[name=curator]', count: 0
     assert_select 'a[href=?]', new_tag_url, count: 0
 
     sign_in(users(:curator))
     get tags_url
-    assert_select 'dl[name=curator] a[href=?]', new_tag_url
+    assert_select 'section[name=curator] a[href=?]', new_tag_url
     assert_select 'a[href=?]', new_tag_path, count: 0
   end
 
@@ -116,8 +116,8 @@ class TagsControllerTest < ActionDispatch::IntegrationTest
 
     sign_in(users(:curator))
     get tags_url
-    assert_select 'dl[name=curator] a[href=?]', pending_name_tags_url
-    assert_select 'dl[name=curator]', text: /tags proposed for 1 name/
+    assert_select 'section[name=curator] a[href=?]', pending_name_tags_url
+    assert_select 'section[name=curator]', text: /tags proposed for 1 name/
   end
 
   test 'index shows edit links to curators' do
@@ -240,15 +240,15 @@ class TagsControllerTest < ActionDispatch::IntegrationTest
 
   test 'show has curator actions for curators only' do
     get tag_url(@tag)
-    assert_select 'dl[name=curator]', count: 0
+    assert_select 'section[name=curator]', count: 0
     assert_select 'a[href=?]', edit_tag_url(@tag), count: 0
     assert_select 'a[href=?]', curator_tag_url(@tag), count: 0
 
     sign_in(users(:curator))
     get tag_url(@tag)
-    assert_select 'dl[name=curator] a[href=?]', edit_tag_url(@tag)
-    assert_select 'dl[name=curator] a[href=?]', curator_tag_url(@tag)
-    assert_select 'dl[name=curator]', text: /1 pending, 0 rejected/
+    assert_select 'section[name=curator] a[href=?]', edit_tag_url(@tag)
+    assert_select 'section[name=curator] a[href=?]', curator_tag_url(@tag)
+    assert_select 'section[name=curator]', text: /1 pending, 0 rejected/
     assert_select 'h1 a[href=?]', edit_tag_path(@tag), count: 0
   end
 

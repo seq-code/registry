@@ -1,5 +1,5 @@
 <% if @register.abstract? %>
-  <dl class="main-section name-details mt-3">
+  <section class="main-section name-details mt-3 mb-3">
     <h2>
       Abstract
       <% if @register.modal_form_id %>
@@ -12,5 +12,5 @@
       <% end %>
     </h2>
     <p><%= @register.abstract %></p>
-  </dl>
+  </section>
 <% end %>

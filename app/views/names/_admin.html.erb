@@ -1,7 +1,7 @@
 <% if current_admin? && @name.validated? %>
-  <dl name="admin" class="main-section name-details actions-section">
+  <section name="admin" class="main-section name-details actions-section mb-3">
     <h2>Admin Actions</h2>
-    <dd class="pt-2">
+    <div class="actions-body pt-2">
       <% if @name.validated? %>
         <%= link_to(
               temporary_editable_name_url(@name),
@@ -26,6 +26,6 @@
         &raquo; Send name back to the status of automated discovery
         <hr/>
       <% end %>
-    </dd>
-  </dl>
+    </div>
+  </section>
 <% end %>
