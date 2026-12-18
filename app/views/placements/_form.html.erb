@@ -61,7 +61,7 @@
   <div id="standard-placement">
     <%=
       f.input(
-        :parent, autofocus: !@placement.incertae_sedis?,
+        :parent,
         label: "Parent #{@name.expected_parent_rank}",
         input_html: {
           id: 'standard-placement-parent',
@@ -78,7 +78,7 @@
   <div id="incertae-sedis">
     <%=
       f.input(
-        :parent, autofocus: @placement.incertae_sedis?,
+        :parent,
         label: 'Uncertain within',
         hint: "Select a taxon at least two ranks above #{@name.rank}.",
         input_html: {

@@ -65,7 +65,7 @@ module StrainsHelper
       async: strain_info_strain_url(strain, name: name, content: true)
     )
 
-    modal_button(id, class: 'badge badge-pill badge-info mr-2') do
+    modal_button(id, class: 'badge badge-pill badge-info mr-2 border-0') do
       fa_icon('info-circle', class: 'mr-2') + text
     end
   end

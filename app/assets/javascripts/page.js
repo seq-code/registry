@@ -20,6 +20,10 @@ $(document).on("turbolinks:load", function() {
   });
 });
 
+$(document).on("shown.bs.modal", ".modal", function() {
+  $(this).find("[autofocus]").first().trigger("focus");
+});
+
 function new_toast(title, body, url) {
   var toast = $(
     "<div class=toast role=alert aria-live=assertive aria-atomic=true " +

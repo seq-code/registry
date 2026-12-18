@@ -7,9 +7,10 @@ $(document).on("turbolinks:load", function() {
         ' style="display: none;">copied</span>'
     );
     var btn = $(
-      '<a class="badge badge-pill badge-primary copyer float-right pl-2"' +
-        ' title="click to copy"' +
-        ' type="button"><i class="fas fa-copy mr-1"> </i></a>'
+      '<button class="btn btn-primary btn-sm rounded-pill py-0 copyer' +
+        ' float-right pl-2" title="Copy to clipboard"' +
+        ' aria-label="Copy to clipboard" type="button">' +
+        '<i class="fas fa-copy mr-1" aria-hidden="true"> </i></button>'
     );
     if (elem.hasClass("copyable-block")) {
       btn.addClass("mt-3");

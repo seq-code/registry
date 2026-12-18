@@ -258,7 +258,9 @@
 
 <% if @name.can_see_status?(current_user) %>
   <div class="text-center border-bottom mb-3 pb-3">
-    <%= modal_button(@workflow_modal_id, class: 'card btn btn-light') do %>
+    <%= modal_button(
+          @workflow_modal_id, class: 'card btn btn-light', tag: :a
+        ) do %>
       <div class="btn btn-primary mt-1 mb-3">Submission Process Status</div>
       <div class="card-body py-2">
         <div class="row workflow-panel">

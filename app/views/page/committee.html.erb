@@ -60,7 +60,7 @@
         <% role[:people].each_with_index do |id, k| %>
           <%= tag.br if k > 0 %>
           <%= modal_button(
-                "modal-person-#{id}", class: 'text-primary'
+                "modal-person-#{id}", class: 'text-primary btn-plain'
               ) do %>
             <%= fa_icon('caret-right', class: 'ml-2') %>
             <b><%= people[id.to_sym][:name] %></b>,
