@@ -355,22 +355,20 @@ module Register::Status
       attributes[:event] = 'hide' if action == :hide
       attributes[:event] = 'publish' if action == :republish
     end
-    created = action == :publish && !datacite_doi_exists?(doi)
+    created = false
+    if action == :publish
+      lookup = datacite_request('GET', "/#{doi}")
+      created = lookup.is_a?(Net::HTTPNotFound)
+      unless created || lookup.is_a?(Net::HTTPSuccess)
+        return datacite_error(lookup)
+      end
+    end
     response = datacite_request(
       created ? 'POST' : 'PUT', created ? '' : "/#{doi}",
       JSON.generate(data: { type: 'dois', attributes: attributes })
     )
 
-    unless response.is_a? Net::HTTPSuccess
-      error_type = response.class.to_s
-        .sub(/^.*::(HTTP)?/, '').gsub(/([A-Z])/, ' \\1').strip
-      errors = JSON.parse(response.body || '{}')['errors']
-      errors &&= errors.map { |i| i['title'] }.join(', ')
-      @status_alert = 'DataCite returned "%s": %s' % [error_type, errors]
-      return false
-    end
-
-    true
+    response.is_a?(Net::HTTPSuccess) ? true : datacite_error(response)
   rescue *HasExternalResources.network_errors => e
     Rails.logger.error("DataCite request for #{doi} failed: #{e.class}: #{e.message}")
     @status_alert =
@@ -381,13 +379,20 @@ module Register::Status
   end
 
   ##
-  # Does +doi+ exist on DataCite (in any state)?
-  def datacite_doi_exists?(doi)
-    response = datacite_request('GET', "/#{doi}")
-    return false if response.is_a?(Net::HTTPNotFound)
-    return true if response.is_a?(Net::HTTPSuccess)
-
-    raise(Net::HTTPBadResponse, "DataCite answered #{response.code} for #{doi}")
+  # Report the DataCite error +response+ in +@status_alert+, with the titles
+  # of the errors listed in its body (if JSON:API), and return +false+
+  def datacite_error(response)
+    error_type = response.class.to_s
+      .sub(/^.*::(HTTP)?/, '').gsub(/([A-Z])/, ' \\1').strip
+    errors =
+      begin
+        JSON.parse(response.body.presence || '{}')['errors']
+      rescue JSON::ParserError, TypeError
+        nil # E.g., an HTML error page from a proxy
+      end
+    errors &&= errors.map { |i| i['title'] }.join(', ')
+    @status_alert = 'DataCite returned "%s": %s' % [error_type, errors]
+    false
   end
 
   ##

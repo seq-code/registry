@@ -122,17 +122,43 @@ class RegisterTest < ActiveSupport::TestCase
     assert(@register.reload.published?)
   end
 
-  test 'publish reports unexpected answers to the DOI lookup' do
-    unavailable = lambda do |req|
+  # DataCite answering +response+ to the DOI lookup, and failing the test if
+  # the DOI is then created or updated
+  def datacite_lookup(response)
+    lambda do |req|
       req.method == 'GET' ?
-        http_response(Net::HTTPServiceUnavailable, '503') :
+        response :
         flunk('The DOI should not be created without the lookup')
     end
+  end
 
-    sessions = publish('publish', unavailable)
+  test 'publish reports DataCite errors answering the DOI lookup' do
+    unauthorized = http_response(
+      Net::HTTPUnauthorized, '401',
+      body: { errors: [{ title: 'Bad credentials' }] }.to_json
+    )
+
+    sessions = publish('publish', datacite_lookup(unauthorized))
 
     assert_equal(false, @result)
     assert_equal(1, sessions.size)
-    assert_match(/DataCite could not be reached/, @register.status_alert)
+    assert_equal(
+      'DataCite returned "Unauthorized": Bad credentials',
+      @register.status_alert
+    )
+    assert_not(@register.reload.published?)
+  end
+
+  test 'publish reports DataCite errors without a JSON body' do
+    unavailable = http_response(
+      Net::HTTPServiceUnavailable, '503', body: '<html>Unavailable</html>'
+    )
+
+    publish('publish', datacite_lookup(unavailable))
+
+    assert_equal(false, @result)
+    assert_equal(
+      'DataCite returned "Service Unavailable": ', @register.status_alert
+    )
   end
 end
