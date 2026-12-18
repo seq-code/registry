@@ -4,8 +4,11 @@
 # the maximum value specified for Puma. Default is set to 5 threads for minimum
 # and maximum; this matches the default thread size of Active Record.
 #
-max_threads_count = ENV.fetch('RAILS_MAX_THREADS') { 5 }
-min_threads_count = ENV.fetch('RAILS_MIN_THREADS') { max_threads_count }
+# The database connection pool (config/database.yml) is sized from the same
+# RAILS_MAX_THREADS variable, so every thread can get a connection.
+#
+max_threads_count = Integer(ENV.fetch('RAILS_MAX_THREADS') { 5 })
+min_threads_count = Integer(ENV.fetch('RAILS_MIN_THREADS') { max_threads_count })
 threads min_threads_count, max_threads_count
 
 # Specifies the `port` that Puma will listen on to receive requests; default is 3000.
@@ -36,3 +39,9 @@ pidfile ENV.fetch('PIDFILE') { 'tmp/pids/server.pid' }
 
 # Allow puma to be restarted by `rails restart` command.
 plugin :tmp_restart
+
+# Control server on a local Unix socket (no TCP port, so no token is needed),
+# to inspect a live server, e.g. when all threads seem to be stuck:
+#   bundle exec pumactl -C unix://tmp/pumactl.sock stats
+#   bundle exec pumactl -C unix://tmp/pumactl.sock thread-backtraces
+activate_control_app 'unix://tmp/pumactl.sock', { no_token: true }
