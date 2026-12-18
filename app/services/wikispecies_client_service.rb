@@ -35,7 +35,7 @@ class WikispeciesClientService
       client_id: creds[:client_key],
       client_secret: creds[:client_secret]
     )
-    res = Net::HTTP.start(uri.host, uri.port, use_ssl: true) { |http| http.request(req) }
+    res = send_request(req)
     token = JSON.parse(res.body)
     raise Error, token['error_description'] if token['error']
 
@@ -59,7 +59,7 @@ class WikispeciesClientService
     req = Net::HTTP::Post.new(URI(API_URL))
     req.set_form_data(params)
     authorize!(req)
-    Net::HTTP.start(req.uri.host, req.uri.port, use_ssl: true) { |http| http.request(req) }
+    send_request(req)
   end
 
   def request(klass, params)
@@ -67,7 +67,21 @@ class WikispeciesClientService
     uri.query = URI.encode_www_form(params)
     req = klass.new(uri)
     authorize!(req)
-    Net::HTTP.start(uri.host, uri.port, use_ssl: true) { |http| http.request(req) }
+    send_request(req)
+  end
+
+  # Send +req+ within the time limits of
+  # HasExternalResources.external_http_timeouts. Network errors and timeouts
+  # are raised as Error, so callers handling Wikispecies errors (such as
+  # Name#submit_to_wikispecies!) can carry on with other pages
+  def send_request(req)
+    HasExternalResources.http_start(req.uri) { |http| http.request(req) }
+  rescue *HasExternalResources.network_errors => e
+    raise(
+      Error,
+      "#{req.uri.host} could not be reached or did not respond in time " \
+      "(#{e.class})"
+    )
   end
 
   def authorize!(req)
