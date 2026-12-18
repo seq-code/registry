@@ -29,8 +29,6 @@ class DictionaryController < ApplicationController
   }.freeze
 
   CACHE_TTL = 30.days
-  OPEN_TIMEOUT = 5
-  READ_TIMEOUT = 10
 
   # Cached in place of a response for entries that don't exist, for a
   # shorter time (Perseus reports them as server errors, so a genuine error
@@ -95,16 +93,8 @@ class DictionaryController < ApplicationController
 
     uri = URI(PERSEUS + service)
     uri.query = URI.encode_www_form(query)
-    response =
-      Net::HTTP.start(
-        uri.host, uri.port, use_ssl: true,
-        open_timeout: OPEN_TIMEOUT, read_timeout: READ_TIMEOUT
-      ) do |http|
-        http.get(
-          uri.request_uri,
-          'User-Agent' => HasExternalResources::EXTERNAL_USER_AGENT
-        )
-      end
+    # Within the time limits of HasExternalResources.external_http_timeouts
+    response = HasExternalResources.http_get(uri)
     # Missing dictionary entries are reported as server errors
     if service == 'loadquery' && response.code == '500'
       raise(EntryNotFound)
@@ -120,7 +110,7 @@ class DictionaryController < ApplicationController
     end
 
     response.body.force_encoding(Encoding::UTF_8)
-  rescue Net::OpenTimeout, Net::ReadTimeout
+  rescue Timeout::Error # Including Net::OpenTimeout and Net::ReadTimeout
     raise(PerseusError, 'The Perseus Digital Library did not respond in time')
   rescue SocketError, SystemCallError, IOError, OpenSSL::SSL::SSLError
     raise(PerseusError, 'The Perseus Digital Library could not be reached')
