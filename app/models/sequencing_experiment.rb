@@ -17,7 +17,7 @@ class SequencingExperiment < ApplicationRecord
 
     def by_sra(acc)
       SequencingExperiment
-        .find_or_create_by(sra_accession: acc)
+        .find_or_initialize_by(sra_accession: acc)
         .tap(&:load_and_save_metadata!)
     end
   end
@@ -80,16 +80,23 @@ class SequencingExperiment < ApplicationRecord
     amplicon? ? :amplicon : transcriptome? ? :transcriptome : :genomic
   end
 
+  ##
+  # Retrieve the metadata (unless already stored) and save. The external
+  # requests run before the save, so they never happen while its database
+  # transaction is open
   def load_and_save_metadata!
-    unless metadata_xml.present?
-      reload_metadata!
-      save
-    end
+    return if persisted? && metadata_xml.present?
+
+    reload_metadata!
+    save
   end
 
   private
 
   def load_from_sra_accession
+    # Already retrieved for this accession (e.g., by +load_and_save_metadata!+)
+    return if metadata_loaded_for.present? && metadata_loaded_for == sra_accession
+
     reload_metadata! if sra_accession_changed? || !metadata_xml.present?
   end
 end

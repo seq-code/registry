@@ -67,6 +67,10 @@ module HasExternalResources
     require 'timeout'
 
     ephemeral_report << "Request: #{uri}"
+    if ActiveRecord::Base.connection.transaction_open? && !Rails.env.test?
+      # A slow service would keep the transaction (and its locks) open
+      Rails.logger.warn("External Request #{uri} made inside a DB transaction")
+    end
     url = URI(uri)
     limits = HasExternalResources.external_http_timeouts
     res = Timeout.timeout(limits[:deadline]) do

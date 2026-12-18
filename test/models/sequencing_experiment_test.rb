@@ -1,4 +1,5 @@
 require 'test_helper'
+require 'minitest/mock'
 
 class SequencingExperimentTest < ActiveSupport::TestCase
   RUN_XML = <<~XML
@@ -103,5 +104,28 @@ class SequencingExperimentTest < ActiveSupport::TestCase
 
     assert_equal 'SRS6587259', se.biosample_accession
     assert_nil se.biosample_accession_2
+  end
+
+  test 'by_sra retrieves metadata once, before the transaction of the save' do
+    se = stub_requests(
+      'SRX0000001' => EXPERIMENT_XML_WITH_BIOSAMPLE
+    )
+    requests = []
+    stubbed = se.method(:external_request)
+    se.define_singleton_method(:external_request) do |uri, *args|
+      requests << [uri, ActiveRecord::Base.connection.open_transactions]
+      stubbed.call(uri, *args)
+    end
+    se.sra_accession = 'SRX0000001'
+    baseline = ActiveRecord::Base.connection.open_transactions
+
+    found = SequencingExperiment.stub(:find_or_initialize_by, se) do
+      SequencingExperiment.by_sra('SRX0000001')
+    end
+
+    assert_predicate(found, :persisted?)
+    assert_equal('SAMN00000001', found.reload.biosample_accession)
+    assert_equal(1, requests.size)
+    assert_equal(baseline, requests.first.last)
   end
 end
