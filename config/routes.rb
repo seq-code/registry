@@ -1,4 +1,13 @@
 Rails.application.routes.draw do
+  # Liveness check for the container healthcheck: answered by a bare Rack
+  # endpoint (no controller, session or database), so it only tells whether
+  # Puma can still serve requests
+  get(
+    'healthz',
+    to: proc { [200, { 'Content-Type' => 'text/plain', 'Cache-Control' => 'no-store' }, ['ok']] },
+    as: :healthz
+  )
+
   mount ActionCable.server => '/cable'
 
   if Rails.env.development?
