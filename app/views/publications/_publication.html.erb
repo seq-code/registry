@@ -10,7 +10,7 @@
             async: names_publication_url(publication, content: true),
             size: 'xl'
           ) { %> Loading names... <% } %>
-       <%= modal_button(id, class: 'badge badge-secondary') do %>
+       <%= modal_button(id, class: 'badge badge-secondary border-0') do %>
          <%= fa_icon('ellipsis-h') %>
          <%= pluralize(publication.names.count, 'Name') %>
        <% end %>
@@ -31,7 +31,7 @@
         <% id = modal(publication.title_html, size: 'lg') do %>
           <%= publication.clean_abstract %>
         <% end %>
-        <%= modal_button(id, class: 'badge-secondary badge') do %>
+        <%= modal_button(id, class: 'badge-secondary badge border-0') do %>
           <%= fa_icon('ellipsis-h') %> Text
         <% end %>
       <% end %>

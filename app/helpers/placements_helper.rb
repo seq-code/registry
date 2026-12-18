@@ -43,7 +43,7 @@ module PlacementsHelper
     end
     modal_button(
       @preferred_taxonomy_modals[scheme],
-      class: 'badge badge-pill badge-info mx-1'
+      class: 'badge badge-pill badge-info mx-1 border-0'
     ) { scheme.to_s }
   end
 end
