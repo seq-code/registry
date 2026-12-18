@@ -69,10 +69,13 @@ module ApplicationHelper
   def time_ago_with_date(date, capitalize = false)
     date  = DateTime.parse(date) if date.is_a?(String)
     fdate = date.strftime('%F %I:%M %p (%Z)')
-    content_tag(:u, class: 'hover-help', title: fdate) do
-      s = time_ago_in_words(date) + ' ago'
-      s[0] = s[0].upcase if capitalize
-      s
+    s = time_ago_in_words(date) + ' ago'
+    s[0] = s[0].upcase if capitalize
+    # The exact date shows on hover, and screen readers read it
+    content_tag(
+      :time, datetime: date.iso8601, title: fdate, class: 'tooltip-text'
+    ) do
+      safe_join([s, content_tag(:span, " (#{fdate})", class: 'sr-only')])
     end
   end
 

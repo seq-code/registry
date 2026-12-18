@@ -115,6 +115,7 @@ trix-editor {
 
 .tooltip-text {
   text-decoration: underline dotted theme-color(secondary);
+  cursor: help;
 }
 
 // A button that looks like the text or icon it wraps, for triggers inside
