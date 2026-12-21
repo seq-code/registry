@@ -22,7 +22,7 @@
                     class: 'text-info', type: alert.seen? ? :regular : :solid
                   }
                 ) %>
-            <%= alert.title || alert.action %>
+            <%= link_to(alert.title || alert.action, alert) %>
           </div>
           <div class="col-4 text-right">
             <%= time_ago_with_date(alert.created_at) %>
@@ -30,10 +30,6 @@
                   'trash', 'Delete notification', alert,
                   method: :delete, class: 'btn btn-sm',
                   icon_options: { class: 'text-danger' }
-                ) %>
-            <%= icon_link_to(
-                  'arrow-circle-right', 'See notification', alert,
-                  class: 'btn btn-sm', icon_options: { class: 'text-primary' }
                 ) %>
           </div>
         </div>
