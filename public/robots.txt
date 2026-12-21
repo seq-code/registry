@@ -1,6 +1,9 @@
 # See http://www.robotstxt.org/robotstxt.html for documentation on how to use the robots.txt file
 User-agent: *
 Disallow: /set/list
+# State changes behind POST/DELETE; the GET paths only confirm
+Disallow: /*/observe
+Disallow: /*/unobserve
 Disallow: /*publication%5Bdoi%5D
 Disallow: /*publication[doi]
 

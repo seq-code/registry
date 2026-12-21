@@ -8,7 +8,8 @@ class RegistersController < ApplicationController
       editorial_checks publish publish_commit new_correspondence
       internal_notes nomenclature_review genomics_review snooze_curation
       recheck_pdf_files curation_genomics transfer_user transfer_user_commit
-      observe unobserve merge merge_commit sample_map
+      observe unobserve observe_legacy unobserve_confirm
+      merge merge_commit sample_map
       reviewer_token reviewer_token_create reviewer_token_delete
       post_validation_note post_validation_note_commit
       create_wikispecies_pages
@@ -51,7 +52,8 @@ class RegistersController < ApplicationController
     ]
   )
   before_action(
-    :authenticate_user!, only: %i[observe unobserve create_wikispecies_pages]
+    :authenticate_user!,
+    only: %i[observe unobserve unobserve_confirm create_wikispecies_pages]
   )
   before_action(:check_pending_genomes!, only: %i[notify notify_commit])
 
@@ -457,24 +459,38 @@ class RegistersController < ApplicationController
     redirect_to(@register)
   end
 
-  # GET /register/1/observe
+  # POST /registers/r:abc/observe
   def observe
     @register.add_observer(current_user)
-    if params[:from] && RedirectSafely.safe?(params[:from])
-      redirect_to(params[:from])
-    else
-      redirect_back(fallback_location: @register)
-    end
+    flash[:notice] = 'Email alerts enabled for this list'
+    redirect_after_action
   end
 
-  # GET /register/1/unobserve
+  # DELETE /registers/r:abc/unobserve
   def unobserve
-    @register.observers.delete(current_user)
-    if params[:from] && RedirectSafely.safe?(params[:from])
-      redirect_to(params[:from])
-    else
-      redirect_back(fallback_location: @register)
-    end
+    @register.remove_observer(current_user)
+    flash[:notice] = 'Email alerts disabled for this list'
+    redirect_after_action
+  end
+
+  # GET /registers/r:abc/observe
+  #
+  # Legacy entry point for links created before +observe+ became a POST.
+  # It must never write, because crawlers and link prefetchers follow it
+  def observe_legacy
+    redirect_to(@register || registers_path)
+  end
+
+  # GET /registers/r:abc/unobserve
+  #
+  # Legacy entry point for the unsubscribe links in notification emails.
+  # It must never write, so it only asks for confirmation and the button on
+  # that page issues the DELETE
+  def unobserve_confirm
+    @crumbs = [
+      ['Lists', registers_path], [@register.acc_url, @register],
+      'Email alerts'
+    ]
   end
 
   # POST /registers/r:abc/internal_notes
@@ -683,6 +699,16 @@ class RegistersController < ApplicationController
   end
 
   private
+
+    # Send the user back where the last button was clicked, possibly following +from+
+    def redirect_after_action
+      if params[:from] && RedirectSafely.safe?(params[:from])
+        redirect_to(params[:from])
+      else
+        redirect_back(fallback_location: @register)
+      end
+    end
+
     # Use callbacks to share common setup or constraints between actions.
     def set_register
       @no_register_sentinel = true
