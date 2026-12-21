@@ -22,9 +22,7 @@
   <% end %>
 
   <%= adaptable_value(entry, 'Registered') do %>
-    <u class="hover-help"
-       title="<%= user.created_at %>"
-       ><%= time_ago_in_words(user.created_at) %> ago</u>
+    <%= time_ago_with_date(user.created_at) %>
   <% end %>
 <% end %>
 

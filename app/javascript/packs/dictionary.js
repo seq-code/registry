@@ -122,8 +122,8 @@ function dictionary_search_grammar(dict_id, comp, modal_body) {
           dictionary_search_definition(dict_id, comp, modal_body, lemma, 1);
           return false;
         });
-        var anchor = $("<span type=button class='badge badge-pill " +
-                       "badge-primary ml-2'>use</span>");
+        var anchor = $("<button type=button class='badge badge-pill " +
+                       "badge-primary border-0 ml-2'>use</button>");
         anchor.on("click", function() {
           var target = $(select + " #name_etymology_" + comp + "_grammar");
           target.val(text);
@@ -230,8 +230,8 @@ function dictionary_search_definition(dict_id, comp, modal_body, part, src) {
       var description = $(this).text();
       if (/[0-9]|^([a-z ]*\.)*$/i.test(description)) return;
       var item = $("<li></li>");
-      var anchor = $("<span type=button class='badge badge-pill " +
-                     "badge-primary ml-2'>use</span>");
+      var anchor = $("<button type=button class='badge badge-pill " +
+                     "badge-primary border-0 ml-2'>use</button>");
       anchor.on("click", function() {
         var target = $(select + " #name_etymology_" + comp + "_description");
         target.val(description);
@@ -278,9 +278,11 @@ function dictionary_search_button(dict_id, comp) {
   var part = $(select + " #name_etymology_" + comp + "_particle").val();
   if (!part) return;
 
-  var button = $('<span type=button data-toggle=modal' +
-    ' data-target="#' + dict_id + '" class="btn btn-sm btn-info">' +
-    '<i class="fas fa-book"> </i></span>');
+  var button = $('<button type=button data-toggle=modal' +
+    ' data-target="#' + dict_id + '" class="btn btn-sm btn-info"' +
+    ' title="Look up in the dictionary"' +
+    ' aria-label="Look up in the dictionary">' +
+    '<i class="fas fa-book" aria-hidden="true"> </i></button>');
   button.on("click", function() { dictionary_search(dict_id, comp); })
   td.html(button);
 }

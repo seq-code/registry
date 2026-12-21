@@ -57,6 +57,11 @@
 
   <body>
     <% if !(@without_layout ||= false) %>
+      <%# Hidden until focused: the first Tab stop, past the header
+          (Turbolinks would visit the page again, losing the place) %>
+      <a href="#content" class="sr-only sr-only-focusable btn btn-light
+                                position-absolute m-2"
+         style="z-index: 1080;" data-turbolinks="false">Skip to content</a>
       <%= render(partial: 'layouts/header') %>
       <%= render(partial: 'layouts/flash') %>
       <br/>
@@ -71,7 +76,10 @@
         </div>
       </div>
     <% end %>
-    <div class="container">
+    <%# Focusable by the skip link only, so the next Tab is inside; the
+        skip lands below the sticky header bar, not behind it %>
+    <main class="container" id="content" tabindex="-1"
+          style="scroll-margin-top: 3.5rem;">
       <div class="row">
 	<% if devise_controller? %>
           <div class="col-md-9 col-lg-6">
@@ -86,7 +94,7 @@
           </div>
         <% end %>
       </div>
-    </div>
+    </main>
     <% unless @without_layout ||= false %>
       <%= render partial: 'layouts/footer' %>
     <% end %>

@@ -32,7 +32,7 @@
           <%= name.type_text %>
           <sup>T<%= 's' if name.seqcode_track? %></sup>
         <% else %>
-          <u>Unknown</u>
+          <b>Unknown</b>
         <% end %>
       </dd>
     </div>
@@ -58,7 +58,7 @@
         <% if name.parent || name.incertae_sedis? %>
           <%= name_lineage(name, links: false, register: @register) %>
         <% else %>
-          <u>Unknown</u>
+          <b>Unknown</b>
         <% end %>
       </dd>
     </div>

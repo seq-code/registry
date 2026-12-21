@@ -34,7 +34,13 @@
     <% end %>
   </dl>
 <% end %>
-<%= modal_button(id, class: btn_class) do %>
+<%
+  # The icons show each checklist's status only by colour: say it in words
+  label = 'Curation status: ' + kinds.keys.map { |k|
+    "#{k} #{name.curation_kind(k).status}"
+  }.join(', ')
+%>
+<%= modal_button(id, class: btn_class, title: label, aria: { label: label }) do %>
   <% kinds.each do |k, v| %>
     <%= fa_icon(v, class: "text-#{name.curation_kind(k).color}") %>
   <% end %>

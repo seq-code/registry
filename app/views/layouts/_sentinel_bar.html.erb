@@ -20,7 +20,7 @@
 
 <% unless sentinel_bar.empty? %>
   <div class="p-4"></div>
-  <div class="position-fixed p-2" id="sentinelBar">
+  <nav class="position-fixed p-2" id="sentinelBar" aria-label="Registration">
   <% if sentinel_bar[:tutorial] %>
     <%= link_to(
           sentinel_bar[:tutorial], class: 'btn btn-primary btn-sm',
@@ -56,13 +56,24 @@
       <% if @name && @name.relative_position_in_register &&
             @name.previous_register_name && @name.next_register_name %>
         <% v = (@name.relative_position_in_register * 100).round %>
-        <div class="progress align-items-end rounded-0"
-             style="margin-left: 0.15rem; width: 1rem; height: 1.95rem;"
-             title="<%= @name.index_in_register %>/<%= @name.register_names.count %>"
-             data-toggle="tooltip">
-          <div class="progress-bar" role="progressbar" aria-valuemin="0"
-               aria-valuemax="100" aria-valuenow="<%= v %>"
-               style="width: 100%; height: <%= v %>%"></div>
+        <% index = @name.index_in_register %>
+        <% count = @name.register_names.count %>
+        <%# The count, with a progress bar under it %>
+        <div class="d-flex flex-column justify-content-center bg-primary
+                    text-white px-2"
+             style="margin-left: 0.1rem; height: 1.95rem;">
+          <%# The progress bar gives screen readers the same position %>
+          <span class="small" style="line-height: 1;" aria-hidden="true">
+            <%= index %>/<%= count %>
+          </span>
+          <div class="progress rounded-0 mt-1"
+               style="height: 0.2rem; background-color: rgba(255, 255, 255, 0.35);">
+            <div class="progress-bar bg-white" role="progressbar"
+                 aria-valuemin="0" aria-valuemax="100" aria-valuenow="<%= v %>"
+                 aria-label="Position in register list"
+                 aria-valuetext="<%= index %> of <%= count %>"
+                 style="width: <%= v %>%"></div>
+          </div>
         </div>
       <% end %>
 
@@ -86,5 +97,6 @@
       <span class="d-none d-sm-inline">Reviewer access</span>
     <% end %>
   <% end %>
+  </nav>
 <% end %>
 

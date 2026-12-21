@@ -48,9 +48,7 @@ module PageHelper
   end
 
   def link_to_seqcode_section(text, anchor)
-    link_to(page_seqcode_path(anchor: anchor)) do
-      content_tag(:u, text)
-    end
+    link_to(text, page_seqcode_path(anchor: anchor))
   end
 
   def seqcode_excerpt(section, number)
@@ -106,8 +104,6 @@ module PageHelper
           page_seqcode_path(anchor: anchor), target: '_blank')
     end
 
-    modal_button(id, class: '', type: '', tag: :a, href: '#') do
-      content_tag(:u, text)
-    end
+    modal_button(id, class: '', type: '', tag: :a, href: '#') { text }
   end
 end

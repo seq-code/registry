@@ -4,10 +4,10 @@
        data-behavior="dictionary" data-id="<%= dict_id %>">
   <thead>
     <th>Component</th>
-    <th>Language</th>
-    <th>Grammar</th>
-    <th>Particle</th>
-    <th>Description or translation</th>
+    <th id="etymology_lang_heading">Language</th>
+    <th id="etymology_grammar_heading">Grammar</th>
+    <th id="etymology_particle_heading">Particle</th>
+    <th id="etymology_description_heading">Description or translation</th>
     <th></th>
   </thead>
   <tbody>
@@ -20,14 +20,24 @@
     %>
     <% components.each do |k, v| %>
       <tr class='<%= 'table-active' if k == :xx %>'>
-        <td><b><%= v %></b></td>
+        <th scope="row" id="etymology_<%= k %>_heading"><%= v %></th>
         <% fields.each do |i, size| %>
           <% entry = :"etymology_#{ k }_#{ i }" %>
           <td>
             <% if i == :particle && k == :xx %>
               <%= content_tag(:i, name.last_epithet, id: "name_#{entry}") %>
             <% else %>
-              <%= form.input(entry, input_html: { size: size }, label: false) %>
+              <%# Named by its row and column headings %>
+              <%= form.input(
+                    entry, label: false,
+                    input_html: {
+                      size: size,
+                      aria: {
+                        labelledby:
+                          "etymology_#{k}_heading etymology_#{i}_heading"
+                      }
+                    }
+                  ) %>
             <% end %>
           </td>
         <% end %>

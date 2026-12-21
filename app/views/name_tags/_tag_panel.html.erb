@@ -23,6 +23,7 @@
                 :tag_id, grouped_options_for_select(options),
                 { prompt: 'Apply a tag…' },
                 class: 'form-control form-control-sm mr-2',
+                aria: { label: 'Apply a tag' },
                 onchange: 'if (this.value) { this.form.submit(); ' \
                           '$(this).attr("disabled", true); }'
               ) %>
