@@ -23,7 +23,9 @@ $theme-colors: (
   // "info": rgb(23, 162, 184)
   "primary": rgb(38, 104, 153),
   "secondary": #64727f, // slategrey darkened for contrast with white text
-  "info": rgb(23, 172, 184)
+  // Darkened for a 4.5:1 contrast with white, as text on white and as a
+  // background for white text
+  "info": rgb(17, 122, 139)
 );
 
 // Darker than Bootstrap's default gray (#6c757d) so muted text reaches a 4.5:1

@@ -55,7 +55,10 @@
               end
           %>
           <%= simple_form_for(fpar[0], url: fpar[1], method: :post) do |f| %>
-            <%= f.input(:message, as: :rich_text_area, label: false) %>
+            <%= f.input(
+                  :message, as: :rich_text_area, label: false,
+                  input_html: { aria: { label: 'Message' } }
+                ) %>
             <%= f.input(:notify, as: :boolean, label_html: { class: 'text-dark' },
                   label: 'Notify corresponding users by email') %>
             <%= f.button(:submit, 'Send message', class: 'btn-action') %>

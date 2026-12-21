@@ -2,8 +2,15 @@ module TagsHelper
   # Badge colored with the tag's own color, with a readable foreground
   def tag_badge(tag, link: true, faded: false)
     bg = tag.color.presence || '#6c757d'
-    style = "background-color: #{bg}; color: #{tag_text_color(bg)};"
-    style += ' opacity: 0.5;' if faded
+    style =
+      if faded
+        # Outlined in its color rather than see-through, keeping the text
+        # readable (an inset ring, so the badge keeps its size)
+        "background-color: #fff; color: #212529; " \
+          "box-shadow: inset 0 0 0 1px #{bg};"
+      else
+        "background-color: #{bg}; color: #{tag_text_color(bg)};"
+      end
     opts = { class: 'badge badge-pill', style: style, title: tag_title(tag) }
     if link
       link_to(tag.name, tag_path(tag), opts)
