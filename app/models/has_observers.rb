@@ -1,5 +1,42 @@
 module HasObservers
 
+  # ============ --- OBSERVERS --- ============
+
+  ##
+  # Is +user+ currently observing this entry?
+  def observing?(user)
+    return false unless user
+
+    observers.where(id: user.id).exists?
+  end
+
+  ##
+  # Attempts to add +user+ as an observer, silently ignoring the request if
+  # the user is already an observer.
+  #
+  # The insert runs in its own savepoint, so losing a race against a
+  # concurrent request (or a double-submitted link) raises nothing and leaves
+  # any enclosing transaction usable, as in batch uploads
+  def add_observer(user)
+    return false unless user
+    return true if observing?(user)
+
+    transaction(requires_new: true) { observers << user }
+    true
+  rescue ActiveRecord::RecordNotUnique
+    true
+  end
+
+  ##
+  # Removes +user+ from the observers, silently ignoring the request if the
+  # user was not an observer
+  def remove_observer(user)
+    return false unless user
+
+    observers.delete(user)
+    true
+  end
+
   # ============ --- EMAIL NOTIFICATIONS --- ============
 
   def notify_user(action, user, title)

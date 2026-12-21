@@ -980,21 +980,6 @@ class Name < ApplicationRecord
     ).compact.uniq
   end
 
-  def observing?(user)
-    observe_names.where(user: user).present?
-  end
-
-  ##
-  # Attempts to add an observer while silently ignoring it if the user
-  # already observes the name
-  def add_observer(user)
-    self.observers << user unless observers.include?(user)
-    # Note that rescuing should make the "unless" unnecessary, but this
-    # prevents breaking large transactions, as in batch uploads
-  rescue ActiveRecord::RecordNotUnique
-    true
-  end
-
   ##
   # Status reported by curators, which may or may not be accurate, simply
   # meant as a curation aid and should never be used to evaluate the actual
