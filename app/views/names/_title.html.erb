@@ -5,11 +5,13 @@
     observe = @name.observing?(current_user) ?
       [
         unobserve_name_url(@name, from: from), 'bell', 'Alerts: On',
-        { color: 'secondary', title: 'Disable email alerts' }
+        {
+          color: 'secondary', title: 'Disable email alerts', method: :delete
+        }
       ] :
       [
         observe_name_url(@name, from: from), 'bell-slash', 'Alerts: Off',
-        { title: 'Enable email alerts' }
+        { title: 'Enable email alerts', method: :post }
       ]
     observe[3].merge!(
       class: 'ml-3', data: { toggle: 'tooltip', placement: 'bottom' }

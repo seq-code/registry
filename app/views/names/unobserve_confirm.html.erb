@@ -1,0 +1,31 @@
+<% provide(:title, @name.abbr_name_raw) %>
+
+<h1>
+  Email alerts for <%= @name.name_html %>
+</h1>
+<hr/>
+
+<% if @name.observing?(current_user) %>
+  <p class="lead">
+    You are currently receiving email alerts about status changes and
+    correspondence for this name.
+  </p>
+  <%= link_to(
+        unobserve_name_url(@name), method: :delete,
+        class: 'btn btn-primary'
+      ) do %>
+    <%= fa_icon('bell-slash') %> Stop email alerts
+  <% end %>
+  <%= link_to('Keep receiving alerts', @name, class: 'btn btn-secondary') %>
+<% else %>
+  <p class="lead">
+    You are not receiving email alerts for this name.
+  </p>
+  <%= link_to(
+        observe_name_url(@name), method: :post, class: 'btn btn-primary'
+      ) do %>
+    <%= fa_icon('bell') %> Start email alerts
+  <% end %>
+  <%= link_to('Back to the name', @name, class: 'btn btn-secondary') %>
+<% end %>
+<br/><br/>

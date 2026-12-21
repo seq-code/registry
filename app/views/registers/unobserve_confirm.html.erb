@@ -1,0 +1,32 @@
+<h1>
+  Email alerts for <%= link_to(@register.acc_url, @register) %>
+</h1>
+<hr/>
+
+<% if @register.observing?(current_user) %>
+  <p class="lead">
+    You are currently receiving email alerts about status changes and
+    correspondence for this register list.
+  </p>
+  <%= link_to(
+        unobserve_register_url(@register), method: :delete,
+        class: 'btn btn-primary'
+      ) do %>
+    <%= fa_icon('bell-slash') %> Stop email alerts
+  <% end %>
+  <%= link_to(
+        'Keep receiving alerts', @register, class: 'btn btn-secondary'
+      ) %>
+<% else %>
+  <p class="lead">
+    You are not receiving email alerts for this register list.
+  </p>
+  <%= link_to(
+        observe_register_url(@register), method: :post,
+        class: 'btn btn-primary'
+      ) do %>
+    <%= fa_icon('bell') %> Start email alerts
+  <% end %>
+  <%= link_to('Back to the list', @register, class: 'btn btn-secondary') %>
+<% end %>
+<br/><br/>

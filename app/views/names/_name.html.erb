@@ -51,11 +51,13 @@
         <li class="list-inline-item m-0">
           <% if name.observing?(current_user) %>
             <%= icon_link_to(
-                  'bell-slash', 'Disable notifications', unobserve_name_url(name)
+                  'bell-slash', 'Disable notifications',
+                  unobserve_name_url(name), method: :delete
                 ) %>
           <% else %>
             <%= icon_link_to(
-                  'bell', 'Enable notifications', observe_name_url(name)
+                  'bell', 'Enable notifications',
+                  observe_name_url(name), method: :post
                 ) %>
           <% end %>
         </li>

@@ -339,19 +339,6 @@ class Register < ApplicationRecord
     names.pluck(:genomics_review_by_id).include? user.id
   end
 
-  def observing?(user)
-    observe_registers.where(user: user).present?
-  end
-
-  ##
-  # Attempts to add an observer while silently ignoring it if the user
-  # already observes the register
-  def add_observer(user)
-    self.observers << user
-  rescue ActiveRecord::RecordNotUnique
-    true
-  end
-
   def corresponding_users
     correspondences.map(&:user).uniq
   end

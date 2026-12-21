@@ -127,8 +127,12 @@ Rails.application.routes.draw do
       post :temporary_editable
       post :add_paratype_strain, action: :add_paratype_strain_commit
       # --> Edit user relationship to name
-      get  :observe
-      get  :unobserve
+      post   :observe
+      delete :unobserve
+      # Legacy GET entry points (notification emails, bookmarks, crawlers).
+      # They never write: they only redirect or ask for confirmation
+      get  :observe,   action: :observe_legacy
+      get  :unobserve, action: :unobserve_confirm
       post :claim
       post :unclaim
       post :demote
@@ -225,8 +229,12 @@ Rails.application.routes.draw do
       post :snooze_curation
       post :recheck_pdf_files
       # --> Edit user relationship to register list
-      get  :observe
-      get  :unobserve
+      post   :observe
+      delete :unobserve
+      # Legacy GET entry points (notification emails, bookmarks, crawlers).
+      # They never write: they only redirect or ask for confirmation
+      get :observe,   action: :observe_legacy
+      get :unobserve, action: :unobserve_confirm
       # --> Edit register relationships
       post :new_correspondence
     end

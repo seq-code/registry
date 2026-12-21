@@ -21,6 +21,7 @@ class NamesController < ApplicationController
       return validate endorse claim unclaim demote temporary_editable
       transfer_user transfer_user_commit
       new_correspondence observe unobserve quality_checks
+      observe_legacy unobserve_confirm
       add_paratype_strain add_paratype_strain_commit
     ]
   )
@@ -49,7 +50,10 @@ class NamesController < ApplicationController
       add_paratype_strain add_paratype_strain_commit
     ]
   )
-  before_action(:authenticate_user!, only: %i[observe unobserve observing])
+  before_action(
+    :authenticate_user!,
+    only: %i[observe unobserve unobserve_confirm observing]
+  )
   before_action(:authenticate_can_edit_validated!, only: %i[update edit_links])
 
   # GET /names/autocomplete.json?q=Maco
@@ -542,24 +546,37 @@ class NamesController < ApplicationController
     redirect_to(@tutorial || @name)
   end
 
-  # GET /names/1/observe
+  # POST /names/1/observe
   def observe
     @name.add_observer(current_user)
-    if params[:from] && RedirectSafely.safe?(params[:from])
-      redirect_to(params[:from])
-    else
-      redirect_back(fallback_location: @name)
-    end
+    flash[:notice] = 'Email alerts enabled for this name'
+    redirect_after_action
+  end
+
+  # DELETE /names/1/unobserve
+  def unobserve
+    @name.remove_observer(current_user)
+    flash[:notice] = 'Email alerts disabled for this name'
+    redirect_after_action
+  end
+
+  # GET /names/1/observe
+  #
+  # Legacy entry point for links created before +observe+ became a POST.
+  # It must never write, because crawlers and link prefetchers follow it
+  def observe_legacy
+    redirect_to(@name)
   end
 
   # GET /names/1/unobserve
-  def unobserve
-    @name.observers.delete(current_user)
-    if params[:from] && RedirectSafely.safe?(params[:from])
-      redirect_to(params[:from])
-    else
-      redirect_back(fallback_location: @name)
-    end
+  #
+  # Legacy entry point for the unsubscribe links in notification emails.
+  # It must never write, so it only asks for confirmation and the button on
+  # that page issues the DELETE
+  def unobserve_confirm
+    @crumbs = [
+      ['Names', names_path], [@name.abbr_name, @name], 'Email alerts'
+    ]
   end
 
   # GET /names/1/quality_checks
@@ -601,6 +618,20 @@ class NamesController < ApplicationController
   end
 
   private
+
+    # Send the user back where the last button was clicked, possibly following
+    # +from+
+    def redirect_after_action
+      from = params[:from].to_s
+      if from.present? &&
+          from.start_with?('/') &&
+          !from.start_with?('//') &&
+          RedirectSafely.safe?(from)
+        redirect_to(from)
+      else
+        redirect_back(fallback_location: @name)
+      end
+    end
 
     # Use callbacks to share common setup or constraints between actions
     def set_name_and_notifications
