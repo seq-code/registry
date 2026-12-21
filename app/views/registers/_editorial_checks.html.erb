@@ -25,7 +25,7 @@
 %>
 <% users.each_with_index do |user, k| %>
   <div class="main-section mb-4">
-    <h2>
+    <h2 id="user-<%= k %>-heading">
       <%= fa_icon('user-check', class: 'float-right') %>
       <%= user[1].to_s.capitalize %>
       <%= display_link(user[0]) %>
@@ -35,14 +35,22 @@
         <% required.each do |req| %>
           <% good  = !req[3] || user[0].send(req[1]) %>
           <% field = req[2].is_a?(Array) ? req[2][0] : req[2] %>
-          <dt>
+          <dt id="user-<%= k %>-<%= field %>-heading">
             <%= fa_icon(good ? 'check-circle' : 'times-circle',
                   class: (good ? 'text-success' : 'text-danger') + ' mr-2') %>
             <%= req[0] %>
           </dt>
           <dd>
-            <%= f.input(field, label: false,
-                  input_html: { id: "user-#{k}-#{field}" }) %>
+            <%# Named by its heading and the person's %>
+            <%= f.input(
+                  field, label: false,
+                  input_html: {
+                    id: "user-#{k}-#{field}",
+                    aria: {
+                      labelledby: "user-#{k}-#{field}-heading user-#{k}-heading"
+                    }
+                  }
+                ) %>
             <%= content_tag(:div, '', id: "user-#{k}-#{field}-orcid") %>
             <%= content_tag(:div, '', id: "user-#{k}-#{field}-ror") %>
             <% if user[0].send(req[1]) && req[2].is_a?(Array) %>
