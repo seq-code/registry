@@ -10,7 +10,7 @@
           hint: 'Short stable identifier used programmatically: lowercase ' \
                 'letters, digits, and hyphens only (suggested from the name)'
         ) %>
-    <b>Color</b><br/>
+    <%= label(:tag, :color, class: 'font-weight-bold mb-0') %><br/>
     <%= f.color_field(:color) %>
     <br/>
     <br/>
