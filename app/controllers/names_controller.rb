@@ -550,14 +550,14 @@ class NamesController < ApplicationController
   def observe
     @name.add_observer(current_user)
     flash[:notice] = 'Email alerts enabled for this name'
-    redirect_after_observe
+    redirect_after_action
   end
 
   # DELETE /names/1/unobserve
   def unobserve
     @name.remove_observer(current_user)
     flash[:notice] = 'Email alerts disabled for this name'
-    redirect_after_observe
+    redirect_after_action
   end
 
   # GET /names/1/observe
@@ -619,10 +619,15 @@ class NamesController < ApplicationController
 
   private
 
-    # Send the user back where the observe/unobserve button was clicked
-    def redirect_after_observe
-      if params[:from] && RedirectSafely.safe?(params[:from])
-        redirect_to(params[:from])
+    # Send the user back where the last button was clicked, possibly following
+    # +from+
+    def redirect_after_action
+      from = params[:from].to_s
+      if from.present? &&
+          from.start_with?('/') &&
+          !from.start_with?('//') &&
+          RedirectSafely.safe?(from)
+        redirect_to(from)
       else
         redirect_back(fallback_location: @name)
       end
