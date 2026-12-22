@@ -53,9 +53,8 @@
             ) %>
       <% end %>
 
-      <% count = @name.register_names.count %>
       <% if @name && @name.relative_position_in_register &&
-            count >= 3 %>
+            (count = @name.register_names.count) >= 3 %>
         <% v = (@name.relative_position_in_register * 100).round %>
         <% index = @name.index_in_register + 1 %>
         <%# The count, with a progress bar under it %>
