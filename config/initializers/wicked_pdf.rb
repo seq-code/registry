@@ -26,7 +26,7 @@ WickedPdf.configure do |c|
 
   # Layout file to be used for all PDFs
   # (but can be overridden in `render :pdf` calls)
-  c.layout = 'pdf.html.erb'
+  c.layout = 'pdf'
 
   # Using wkhtmltopdf without an X server can be achieved by enabling the
   # 'use_xvfb' flag. This will wrap all wkhtmltopdf commands around the

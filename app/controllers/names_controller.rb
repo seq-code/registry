@@ -210,10 +210,15 @@ class NamesController < ApplicationController
       format.pdf do
         response.set_header('Link', '<%s>; rel="canonical"' % url_for(@name))
         render_pdf(
-          template: 'names/show_pdf.html.erb',
+          template: 'names/show_pdf',
+          formats: [:html],
           pdf: "#{@name.name} | SeqCode Registry",
-          header: { html: { template: 'layouts/_pdf_header' } },
-          footer: { html: { template: 'layouts/_pdf_footer' } },
+          header: {
+            html: { template: 'layouts/_pdf_header', formats: [:html] }
+          },
+          footer: {
+            html: { template: 'layouts/_pdf_footer', formats: [:html] }
+          },
           page_size: 'A4'
         )
       end

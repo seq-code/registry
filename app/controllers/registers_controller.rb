@@ -396,7 +396,8 @@ class RegistersController < ApplicationController
       format.html
       format.pdf do
         render_pdf(
-          template: 'registers/table.html.erb',
+          template: 'registers/table',
+          formats: [:html],
           pdf: "Register List #{@register.acc_url}",
           orientation: 'Landscape',
           page_size: 'A4'
@@ -412,10 +413,15 @@ class RegistersController < ApplicationController
       format.html
       format.pdf do
         render_pdf(
-          template: 'registers/list.html.erb',
+          template: 'registers/list',
+          formats: [:html],
           pdf: "Register List #{@register.acc_url}",
-          header: { html: { template: 'layouts/_pdf_header' } },
-          footer: { html: { template: 'layouts/_pdf_footer' } },
+          header: {
+            html: { template: 'layouts/_pdf_header', formats: [:html] }
+          },
+          footer: {
+            html: { template: 'layouts/_pdf_footer', formats: [:html] }
+          },
           page_size: 'A4'
         )
       end
