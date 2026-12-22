@@ -102,8 +102,8 @@ class ApplicationController < ActionController::Base
     list_preference = cookies['list'] || 'cards'
     cookies.permanent[:list] = list_preference == 'cards' ? 'table' : 'cards'
 
-    if params[:from] && RedirectSafely.safe?(params[:from])
-      redirect_to(params[:from])
+    if (from = safe_return_path(params[:from]))
+      redirect_to(from)
     else
       redirect_to(root_url)
     end
@@ -159,6 +159,15 @@ class ApplicationController < ActionController::Base
   end
 
   protected
+
+    # Returns +path+ if it is a safe, same-site relative path, or nil otherwise
+    def safe_return_path(path)
+      path = path.to_s
+      return unless path.start_with?('/')
+      return if path.start_with?('//', '/\\') # Protocol-relative URLs
+
+      path if RedirectSafely.safe?(path)
+    end
 
     # Don't write the session cookie in the response, for requests that don't
     # change the session but can overlap with others (e.g., autocomplete while

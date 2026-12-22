@@ -703,11 +703,7 @@ class RegistersController < ApplicationController
     # Send the user back where the last button was clicked, possibly following
     # +from+
     def redirect_after_action
-      from = params[:from].to_s
-      if from.present? &&
-          from.start_with?('/') &&
-          !from.start_with?('//') &&
-          RedirectSafely.safe?(from)
+      if (from = safe_return_path(params[:from]))
         redirect_to(from)
       else
         redirect_back(fallback_location: @register)

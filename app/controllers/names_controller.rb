@@ -339,7 +339,7 @@ class NamesController < ApplicationController
       if @name.update(name_params)
         format.html do
           redirect_to(
-            params[:return_to] || @name,
+            safe_return_path(params[:return_to]) || @name,
             notice: 'Name was successfully updated'
           )
         end
@@ -635,11 +635,7 @@ class NamesController < ApplicationController
     # Send the user back where the last button was clicked, possibly following
     # +from+
     def redirect_after_action
-      from = params[:from].to_s
-      if from.present? &&
-          from.start_with?('/') &&
-          !from.start_with?('//') &&
-          RedirectSafely.safe?(from)
+      if (from = safe_return_path(params[:from]))
         redirect_to(from)
       else
         redirect_back(fallback_location: @name)

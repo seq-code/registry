@@ -34,7 +34,12 @@ class PseudonymsController < ApplicationController
   def update
     respond_to do |format|
       if @pseudonym.update(pseudonym_params.merge(name: @name))
-        format.html { redirect_to(params[:return_to] || @name, notice: 'Pseudonym was successfully updated') }
+        format.html do
+          redirect_to(
+            safe_return_path(params[:return_to]) || @name,
+            notice: 'Pseudonym was successfully updated'
+          )
+        end
         format.json { render(:show, status: :ok, location: @name) }
       else
         format.html { render(:edit) }

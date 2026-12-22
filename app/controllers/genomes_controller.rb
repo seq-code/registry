@@ -34,7 +34,7 @@ class GenomesController < ApplicationController
   def update
     if @genome.update(genome_params.merge(updated_by: current_user))
         redirect_to(
-          params[:return_to] || @name || @genome,
+          safe_return_path(params[:return_to]) || @name || @genome,
           notice: 'Genome was successfully updated.'
         )
     else
