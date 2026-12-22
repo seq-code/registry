@@ -337,7 +337,12 @@ class NamesController < ApplicationController
 
     respond_to do |format|
       if @name.update(name_params)
-        format.html { redirect_to(params[:return_to] || @name, notice: 'Name was successfully updated') }
+        format.html do
+          redirect_to(
+            params[:return_to] || @name,
+            notice: 'Name was successfully updated'
+          )
+        end
         format.json { render(:show, status: :ok, location: @name) }
       else
         format.html do
@@ -353,7 +358,9 @@ class NamesController < ApplicationController
             end
           )
         end
-        format.json { render(json: @name.errors, status: :unprocessable_entity) }
+        format.json do
+          render(json: @name.errors, status: :unprocessable_entity)
+        end
       end
     end
   end
@@ -363,7 +370,9 @@ class NamesController < ApplicationController
   def destroy
     @name.destroy
     respond_to do |format|
-      format.html { redirect_to names_url, notice: 'Name was successfully destroyed' }
+      format.html do
+        redirect_to names_url, notice: 'Name was successfully destroyed'
+      end
       format.json { head :no_content }
     end
   end
@@ -376,7 +385,9 @@ class NamesController < ApplicationController
 
   # GET /names/unknown_proposal
   def unknown_proposal
-    @names = Name.where(proposed_in: nil).where('name LIKE ?', 'Candidatus %').order(created_at: :asc)
+    @names = Name.where(proposed_in: nil)
+                 .where('name LIKE ?', 'Candidatus %')
+                 .order(created_at: :asc)
     @names = paginate(@names)
   end
 
@@ -597,13 +608,15 @@ class NamesController < ApplicationController
       'Add paratype strain'
     ]
     @strain ||= params[:strain].present? ? Strain.find(params[:strain]) : nil
-    @name_paratype ||= NameParatype.new(name: @name, nomenclatural_type: @strain)
+    @name_paratype ||=
+      NameParatype.new(name: @name, nomenclatural_type: @strain)
     redirect_to(@name) unless @strain.present?
   end
 
   # POST /names/1/add_paratype_strain
   def add_paratype_strain_commit
-    par = params.require(:name_paratype).permit(:nomenclatural_type_id, :publication)
+    par = params.require(:name_paratype)
+                .permit(:nomenclatural_type_id, :publication)
     @strain = Strain.find_by(id: par[:nomenclatural_type_id])
     @name_paratype = NameParatype.new(
       name: @name, nomenclatural_type: @strain,
